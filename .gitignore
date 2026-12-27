@@ -1,0 +1,10 @@
+.lake/
+build/
+.venv/
+*.olean
+*.ilean
+*.trace
+*.aux
+*.log
+*.out
+.DS_Store
