@@ -7,7 +7,7 @@
 
 We present a complete, machine-checked formalization in **Lean 4** and **Mathlib** of the **Robertson–Seymour–Thomas (1999)** and **McCuaig (2004)** structural characterization of Pfaffian bipartite braces. Every finite Pfaffian bipartite brace with no Heawood matching minor either admits a combinatorial genus-0 sphere embedding in which every non-facial 4-cycle is separating, or decomposes along a 4-vertex trisector into three matching-minor pieces; consequently, every Pfaffian brace of order `|U| ≥ 8` admits a 4-sum decomposition into planar leaves. The formalization spans `32` Lean 4 modules totaling `128,489` lines of code (`92,965` lines in the final lifting phase alone), compiles cleanly under Lean `4.37.1` with zero `sorry` or forbidden escape hatches, and depends strictly on the three standard axioms `[propext, Classical.choice, Quot.sound]`.
 
-As headline combinatorial corollaries, we formally close the triangle-2-colorability conjecture for graphs with at most 3 triangles per edge (`triangleTwoColorableLe3`) and obtain the corresponding **Erdős Problem #151** consequences: unconditional verification for all `n ≤ 22`, linear maximal-clique graphs, and graphs with at most 3 triangles per edge, together with the frontier dichotomy `erdos_151_n40_or_n41_of_ramsey` establishing Erdős #151 for `n = 40` or `n = 41` conditional solely on explicit Ramsey-number hypotheses `KnownRamsey3BoundsUpTo39` and `H 41 ≤ 10`. General Erdős Problem #151 for `n ≥ 40` remains open.
+As headline combinatorial corollaries, we formally close the triangle-2-colorability conjecture for graphs with at most 3 triangles per edge (`triangleTwoColorableLe3`) and obtain the corresponding **Erdős Problem #151** consequences: unconditional verification for all `n ≤ 22`, linear maximal-clique graphs, and graphs with at most 3 triangles per edge, together with the frontier dichotomy `erdos_151_n40_or_n41_of_ramsey` establishing Erdős #151 for `n = 40` or `n = 41` conditional solely on explicit Ramsey-number hypotheses `KnownRamsey3BoundsUpTo39` and `H 41 ≤ 10`. The general Erdős Problem #151 conjecture remains open.
 
 **MSC 2020:** 05C70 (Factorization, matching, partitioning, covering and packing), 05C10 (Planar graphs; geometric and topological aspects of graph theory), 05C55 (Generalized Ramsey theory), 68V20 (Formalization of mathematics in connection with theorem provers).
 
@@ -133,7 +133,7 @@ Erdős Problem #151 (Erdős and Gallai; see Erdős 1988 and Erdős–Gallai–Tu
   - Linear maximal-clique graphs and graphs with `≤ 2` triangles per edge.
   - Graphs with `≤ 3` triangles per edge (via `triangleTwoColorableLe3` + `erdos_151_of_edge_in_at_most_three_triangles`).
 - **Conditional Frontier Dichotomy (`MathLean.Erdos151.D5.erdos_151_n40_or_n41_of_ramsey`):** Given explicit `Prop` hypotheses `KnownRamsey3BoundsUpTo39` and `H 41 ≤ 10`, Erdős #151 holds for `n = 40` or for `n = 41`.
-- **Open:** General Erdős Problem #151 for `n ≥ 40` remains **partial / open** (`R(3, 10) ∈ {40, 41}` and `H(40) ∈ {9, 10}` are open, leaving residual clique-core cases `2 ≤ |S| ≤ 5` at `n = 41` if `H(40) = 9` and `2 ≤ |S| ≤ 6` at `n = 40` if `H(40) = 10`).
+- **Frontier Status and Open Scope:** Within this artifact, the verified frontier for `n ≥ 40` remains **partial** (`R(3, 10) ∈ {40, 41}` and `H(40) ∈ {9, 10}` are open, leaving residual clique-core cases `2 ≤ |S| ≤ 5` at `n = 41` if `H(40) = 9` and `2 ≤ |S| ≤ 6` at `n = 40` if `H(40) = 10`). Recent external partial results up to `n ≤ 46` and `n ≤ 52` have been reported on `erdosproblems.com/151` (Bloom, *Erdős Problems*, Problem #151; not independently verified here), while the general Erdős Problem #151 conjecture remains open.
 
 ---
 
@@ -146,7 +146,7 @@ Kernel verification guarantees logical validity relative to our formal definitio
 - **Braces & Pfaffianity:** `BipGraph.IsBrace` (Hall-excess characterization) is proved equivalent in `D1` to `IsCubicBrace` for cubic bipartite graphs admitting a strongly connected perfect matching (`isCubicBrace_of_isBrace`, `isBrace_of_isCubicBrace_of_stronglyConnected`), and `exists_pm_with_two_edges` (in `D5/BicBoth_Case7_Part2.lean`) proves the forward implication that every brace with `4 ≤ |U|` is 2-extendable (the converse direction is not formalized); `HasBipartitePfaffianSigning` is proved equivalent to digraph Pfaffianity under every perfect matching.
 - **Matching Minors with Explicit Bicontractions:** `HasMatchingMinor` includes six constructors—including explicit `bicontractW` and `bicontractU` steps alongside `iso`, `conformal`, `bisubdivide`, and `trans`—matching the standard matching-minor literature where bicontraction can increase maximum degree (witnessed by `heawood_retract_biwheel_four` and `heawood_retract_hasMatchingMinor`).
 - **Combinatorial Planarity vs. Point-Set Topology:** `SphereBipMap` encodes genus-0 rotation systems with Euler's formula `|U| + |W| + |F| = |E| + 2`. For connected finite graphs, this is combinatorially equivalent to a 2-cell embedding in `S²`, though it is not linked to a point-set topological model of `ℝ²` or `S²` in Mathlib.
-- **Explicit Ramsey Hypotheses & Open Scope of Erdős #151:** `erdos_151_n40_or_n41_of_ramsey` introduces zero axioms; all external Ramsey facts are explicit `Prop` fields in `KnownRamsey3BoundsUpTo39` (18 inequalities for `R(3, k)`, `k ≤ 9`, and `R(3, 10) ≥ 40`) plus `H 41 ≤ 10`. General Erdős #151 for `n ≥ 40` remains partial/open.
+- **Explicit Ramsey Hypotheses & Open Scope of Erdős #151:** `erdos_151_n40_or_n41_of_ramsey` introduces zero axioms; all external Ramsey facts are explicit `Prop` fields in `KnownRamsey3BoundsUpTo39` (18 inequalities for `R(3, k)`, `k ≤ 9`, and `R(3, 10) ≥ 40`) plus `H 41 ≤ 10`. Within this artifact, the verified frontier for `n ≥ 40` remains partial; recent external partial results up to `n ≤ 46` and `n ≤ 52` have been reported on `erdosproblems.com/151` (Bloom, *Erdős Problems*, Problem #151; not independently verified here), while the general Erdős Problem #151 conjecture remains open.
 - **Scope of `McCuaigGeneralPfaffianDecomposition`:** Stated for all Pfaffian braces with `8 ≤ |U|` (since the Heawood graph has `|U| = 7`, every Pfaffian brace of order `≥ 8` is automatically Heawood-minor-free by `heawoodSplitterTheorem`).
 
 ### 5.2 Methodology and AI-Assistance Disclosure
@@ -166,15 +166,16 @@ The Lean 4 formalization in `MathLean` was developed using AI-assisted theorem p
 
 ## 6. Related Work & References
 
-1. P. Erdős. *Problems and results in combinatorial analysis and graph theory.* Discrete Mathematics, 72(1–3):81–92, 1988. doi:10.1016/0012-365X(88)90196-3.
-2. P. Erdős, T. Gallai, and Zs. Tuza. *Covering the cliques of a graph with vertices.* Discrete Mathematics, 108(1–3):279–289, 1992. doi:10.1016/0012-365X(92)90681-5. See also T. F. Bloom, *Erdős Problems*, Problem #151, https://www.erdosproblems.com/151.
-3. G. Gonthier. *Formal proof—the four-color theorem.* Notices of the American Mathematical Society, 55(11):1382–1393, 2008. https://www.ams.org/notices/200811/tx081101382p.pdf.
-4. T. Hales et al. *A formal proof of the Kepler conjecture.* Forum of Mathematics, Pi, 5:e2, 2017. doi:10.1017/fmp.2017.1.
-5. C. H. C. Little. *A characterization of convertible (0,1)-matrices.* Journal of Combinatorial Theory, Series B, 18(3):187–208, 1975. doi:10.1016/0095-8956(75)90048-9.
-6. C. L. Lucchesi, M. H. de Carvalho, and U. S. R. Murty. *Thin edges in braces.* The Electronic Journal of Combinatorics, 22(4):P4.14, 2015. doi:10.37236/4141.
-7. The mathlib Community. *The Lean mathematical library.* In Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), pages 367–381. ACM, 2020. doi:10.1145/3372885.3373824.
-8. W. McCuaig. *Brace generation.* Journal of Graph Theory, 38(3):124–169, 2001. doi:10.1002/jgt.1029.
-9. W. McCuaig. *Pólya's permanent problem.* The Electronic Journal of Combinatorics, 11(1):R79, 2004. doi:10.37236/1832.
-10. L. de Moura and S. Ullrich. *The Lean 4 theorem prover and programming language.* In Automated Deduction – CADE 28, pages 625–635. Springer, 2021. doi:10.1007/978-3-030-79876-5_37.
-11. N. Robertson, P. D. Seymour, and R. Thomas. *Permanents, Pfaffian orientations, and even directed circuits.* Annals of Mathematics, 150(3):929–975, 1999. doi:10.2307/121059.
-12. P. D. Seymour. *On the two-colouring of hypergraphs.* The Quarterly Journal of Mathematics, 25(1):303–311, 1974. doi:10.1093/qmath/25.1.303.
+1. T. F. Bloom. *Erdős Problems*, Problem #151. https://www.erdosproblems.com/151.
+2. P. Erdős. *Problems and results in combinatorial analysis and graph theory.* Discrete Mathematics, 72(1–3):81–92, 1988. doi:10.1016/0012-365X(88)90196-3.
+3. P. Erdős, T. Gallai, and Zs. Tuza. *Covering the cliques of a graph with vertices.* Discrete Mathematics, 108(1–3):279–289, 1992. doi:10.1016/0012-365X(92)90681-5.
+4. G. Gonthier. *Formal proof—the four-color theorem.* Notices of the American Mathematical Society, 55(11):1382–1393, 2008. https://www.ams.org/notices/200811/tx081101382p.pdf.
+5. T. Hales et al. *A formal proof of the Kepler conjecture.* Forum of Mathematics, Pi, 5:e2, 2017. doi:10.1017/fmp.2017.1.
+6. C. H. C. Little. *A characterization of convertible (0,1)-matrices.* Journal of Combinatorial Theory, Series B, 18(3):187–208, 1975. doi:10.1016/0095-8956(75)90048-9.
+7. C. L. Lucchesi, M. H. de Carvalho, and U. S. R. Murty. *Thin edges in braces.* The Electronic Journal of Combinatorics, 22(4):P4.14, 2015. doi:10.37236/4141.
+8. The mathlib Community. *The Lean mathematical library.* In Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020), pages 367–381. ACM, 2020. doi:10.1145/3372885.3373824.
+9. W. McCuaig. *Brace generation.* Journal of Graph Theory, 38(3):124–169, 2001. doi:10.1002/jgt.1029.
+10. W. McCuaig. *Pólya's permanent problem.* The Electronic Journal of Combinatorics, 11(1):R79, 2004. doi:10.37236/1832.
+11. L. de Moura and S. Ullrich. *The Lean 4 theorem prover and programming language.* In Automated Deduction – CADE 28, pages 625–635. Springer, 2021. doi:10.1007/978-3-030-79876-5_37.
+12. N. Robertson, P. D. Seymour, and R. Thomas. *Permanents, Pfaffian orientations, and even directed circuits.* Annals of Mathematics, 150(3):929–975, 1999. doi:10.2307/121059.
+13. P. D. Seymour. *On the two-colouring of hypergraphs.* The Quarterly Journal of Mathematics, 25(1):303–311, 1974. doi:10.1093/qmath/25.1.303.

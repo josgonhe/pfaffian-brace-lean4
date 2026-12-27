@@ -16,7 +16,7 @@
 \usepackage{xcolor}
 \usepackage{graphicx}
 
-\geometry{margin=1in}
+\geometry{top=0.88in,bottom=0.88in,left=0.95in,right=0.95in}
 
 \hypersetup{
   colorlinks=true,
@@ -56,7 +56,7 @@
 \begin{abstract}
 We present a complete, machine-checked formalization in Lean~4 and Mathlib of the Robertson--Seymour--Thomas (1999) and McCuaig (2004) structural characterization of Pfaffian bipartite braces. Every finite Pfaffian bipartite brace with no Heawood matching minor either admits a combinatorial genus-0 sphere embedding in which every non-facial $4$-cycle is separating, or decomposes along a $4$-vertex trisector into three matching-minor pieces; consequently, every Pfaffian brace of order $|U| \ge 8$ admits a $4$-sum decomposition into planar leaves. The formalization spans $32$ Lean~4 modules totaling $128{,}489$ lines of code ($92{,}965$ lines in the final lifting phase alone), compiles cleanly under Lean~4.37.1 with zero \texttt{sorry} or forbidden escape hatches, and depends strictly on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
 
-As headline combinatorial corollaries, we formally close the triangle-2-colorability conjecture for graphs with at most $3$ triangles per edge (\texttt{triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3}) and obtain the corresponding Erd\H{o}s Problem~\#151 consequences: unconditional verification for all $n \le 22$, linear maximal-clique graphs, and graphs with at most $3$ triangles per edge, together with the frontier dichotomy \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey} establishing Erd\H{o}s~\#151 for $n = 40$ or $n = 41$ conditional solely on explicit Ramsey-number hypotheses \texttt{Known\allowbreak Ramsey3\allowbreak Bounds\allowbreak Up\allowbreak To39} and \texttt{H 41 <= 10}. General Erd\H{o}s Problem~\#151 for $n \ge 40$ remains open.
+As headline combinatorial corollaries, we formally close the triangle-2-colorability conjecture for graphs with at most $3$ triangles per edge (\texttt{triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3}) and obtain the corresponding Erd\H{o}s Problem~\#151 consequences: unconditional verification for all $n \le 22$, linear maximal-clique graphs, and graphs with at most $3$ triangles per edge, together with the frontier dichotomy \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey} establishing Erd\H{o}s~\#151 for $n = 40$ or $n = 41$ conditional solely on explicit Ramsey-number hypotheses \texttt{Known\allowbreak Ramsey3\allowbreak Bounds\allowbreak Up\allowbreak To39} and \texttt{H 41 <= 10}. The general Erd\H{o}s Problem~\#151 conjecture remains open.
 \end{abstract}
 
 \noindent\textbf{MSC 2020:} 05C70 (Factorization, matching, partitioning, covering and packing), 05C10 (Planar graphs; geometric and topological aspects of graph theory), 05C55 (Generalized Ramsey theory), 68V20 (Formalization of mathematics in connection with theorem provers).
@@ -227,9 +227,10 @@ Figure~\ref{fig:d5-lifting} illustrates the three brace retraction operations fr
   \item \textbf{Case~5 (\texttt{BicBoth\_Case5\_Part\{1,2,3\}.lean}, $17{,}912$ lines):} $H$ has a \texttt{SphereBipMap M} with $\neg H.\mathrm{adj}\; x\; y$ and $x, y$ not sharing any face of $M$. Here \texttt{hbicBoth\_case5} proves \texttt{HasMatchingMinor Heawood\allowbreak Graph.\allowbreak to\allowbreak Bip\allowbreak Graph G}, contradicting the Heawood-minor-free hypothesis \texttt{hnoH}.
 \end{itemize}
 
-\begin{figure}[!t]
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig2_d5_lifting.pdf}
+\includegraphics[width=0.88\textwidth]{figures/fig2_d5_lifting.pdf}
 \caption{Brace retraction operations and the Phase~D5 strong Pfaffian lifting case tree. \textbf{(a)}~The three retraction moves reducing $G$ to a smaller brace $H$: edge deletion (\texttt{deleteEdge}), single bicontraction (\texttt{bicontractW}), and double bicontraction (\texttt{bicBothGraph}). \textbf{(b)}~Decision tree of \texttt{hbicBoth\_strong}, lifting \texttt{Strong\allowbreak Pfaffian\allowbreak Dichotomy\allowbreak At H} back to $G$ across Case~A (trisector / $4$-sum lifting) and Case~B (genus-$0$ rotation-system lifting in Cases~7, 6, and~5, with Case~5 deriving a Heawood matching minor contradicting \texttt{hnoH}).}
 \label{fig:d5-lifting}
 \end{figure}
@@ -244,7 +245,7 @@ Figure~\ref{fig:codebase} summarizes the quantitative effort across all phases o
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\textwidth]{figures/fig3_codebase_breakdown.pdf}
+\includegraphics[width=0.94\textwidth]{figures/fig3_codebase_breakdown.pdf}
 \caption{Verified Lean~4 codebase breakdown across all $32$ modules ($128{,}489$ total lines, zero \texttt{sorry}, standard axioms only). Phase~D5 accounts for $92{,}965$ lines ($72.4\%$), led by the double-bicontraction submodules and top-level assembly ($45{,}743$ lines, $35.6\%$), single bicontraction ($26{,}049$ lines, $20.3\%$), and the sphere-map homology foundation \texttt{D5/Base.lean} ($21{,}173$ lines, $16.5\%$).}
 \label{fig:codebase}
 \end{figure}
@@ -284,7 +285,7 @@ Assuming the explicit \texttt{Prop} hypotheses \texttt{Known\allowbreak Ramsey3\
 \end{align*}
 \end{corollary}
 
-General Erd\H{o}s Problem~\#151 for $n \ge 40$ remains \textbf{partial / open}: because $R(3, 10) \in \{40, 41\}$ is currently unknown, $H(40) \in \{9, 10\}$ is open, leaving clique-core residual cases ($2 \le |S| \le 5$ at $n = 41$ if $H(40) = 9$, and $2 \le |S| \le 6$ at $n = 40$ if $H(40) = 10$).
+Within this artifact, the verified frontier for $n \ge 40$ remains \textbf{partial}: because $R(3, 10) \in \{40, 41\}$ is currently unknown, $H(40) \in \{9, 10\}$ is open, leaving clique-core residual cases ($2 \le |S| \le 5$ at $n = 41$ if $H(40) = 9$, and $2 \le |S| \le 6$ at $n = 40$ if $H(40) = 10$). Recent external partial results up to $n \le 46$ and $n \le 52$ have been reported on \texttt{erdosproblems.com/151}~\cite{Erdos151} (not independently verified here), while the general Erd\H{o}s Problem~\#151 conjecture remains open.
 
 \section{Statement Audit, Verification Gate, and Disclosures}
 
@@ -295,7 +296,7 @@ A machine-checked proof guarantees logical validity relative to its formal defin
   \item \textbf{Braces and Pfaffianity:} \texttt{BipGraph.IsBrace} uses the standard Hall-excess characterization ($|U| = |W|$ and $|N(S)| \ge |S| + 2$ for $1 \le |S| \le |U| - 2$). In \texttt{D1}, this is proved equivalent to the cubic brace definition \texttt{IsCubicBrace} for cubic bipartite graphs admitting a strongly connected perfect matching (\texttt{is\allowbreak Cubic\allowbreak Brace\_of\_is\allowbreak Brace}, \texttt{is\allowbreak Brace\_of\_is\allowbreak Cubic\allowbreak Brace\_of\_strongly\allowbreak Connected}), and \texttt{exists\_pm\_with\_two\_edges} (in \texttt{D5/Bic\allowbreak Both\_Case7\_Part2.\allowbreak lean}) proves the forward implication that every brace with $4 \le |U|$ is $2$-extendable (the converse direction is not formalized). \texttt{Has\allowbreak Bipartite\allowbreak Pfaffian\allowbreak Signing} quantifies over all conformal $2k$-cycles ($k \ge 2$) and is proved equivalent to digraph Pfaffianity under every perfect matching.
   \item \textbf{Matching Minors with Explicit Bicontractions:} \texttt{HasMatchingMinor} includes six constructors---including explicit \texttt{bicontractW} and \texttt{bicontractU} steps alongside \texttt{iso}, \texttt{conformal}, \texttt{bisubdivide}, and \texttt{trans}---matching the standard matching-minor literature where bicontraction can increase maximum degree (as witnessed by \texttt{heawood\_retract\_biwheel\_four} and \texttt{heawood\_retract\_has\allowbreak Matching\allowbreak Minor}).
   \item \textbf{Combinatorial Planarity vs.\ Point-Set Topology:} \texttt{SphereBipMap} formalizes genus-$0$ embeddings via dart rotation systems $(\sigma, \mathrm{rev})$ and Euler's identity $|U| + |W| + |F| = |E| + 2$. For connected finite graphs (in particular all braces with $|U| \ge 2$), this is combinatorially equivalent to a $2$-cell embedding in $S^2$, though we do not link it to a point-set topological model of $\mathbb{R}^2$ or $S^2$ in Mathlib.
-  \item \textbf{Explicit Ramsey Hypotheses and Open Scope of Erd\H{o}s~\#151:} \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey} introduces \emph{zero} axioms; all external Ramsey facts are passed as explicit \texttt{Prop} fields in \texttt{Known\allowbreak Ramsey3\allowbreak Bounds\allowbreak Up\allowbreak To39} (18 inequalities encoding $R(3, k)$ for $k \le 9$ and $R(3, 10) \ge 40$) plus \texttt{H 41 <= 10}. General Erd\H{o}s Problem~\#151 for $n \ge 40$ remains partial/open.
+  \item \textbf{Explicit Ramsey Hypotheses and Open Scope of Erd\H{o}s~\#151:} \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey} introduces \emph{zero} axioms; all external Ramsey facts are passed as explicit \texttt{Prop} fields in \texttt{Known\allowbreak Ramsey3\allowbreak Bounds\allowbreak Up\allowbreak To39} (18 inequalities encoding $R(3, k)$ for $k \le 9$ and $R(3, 10) \ge 40$) plus \texttt{H 41 <= 10}. Within this artifact, the verified frontier for $n \ge 40$ remains partial; recent external partial results up to $n \le 46$ and $n \le 52$ have been reported on \texttt{erdosproblems.com/151}~\cite{Erdos151} (not independently verified here), while the general Erd\H{o}s Problem~\#151 conjecture remains open.
   \item \textbf{Scope of \texttt{Mc\allowbreak Cuaig\allowbreak General\allowbreak Pfaffian\allowbreak Decomposition}:} Stated for all Pfaffian braces with $8 \le |U|$ (since the Heawood graph has $|U| = 7$, every Pfaffian brace of order $\ge 8$ is automatically Heawood-minor-free by \texttt{heawood\allowbreak Splitter\allowbreak Theorem}, so the dichotomy yields a \texttt{FourSumDecomp} directly).
 \end{itemize}
 
@@ -322,7 +323,14 @@ The artifact passes a strict four-stage local verification gate under \texttt{le
 Structural graph theory and combinatorial topology have seen landmark formalizations, notably Gonthier's Four Color Theorem in Coq~\cite{Gonthier2008}, the Flyspeck project's formalization of planar hypermaps in HOL Light and Isabelle/HOL~\cite{Hales2017}, and recent graph-minor and combinatorics developments in Lean~4~\cite{MouraUllrich2021} and Mathlib4~\cite{Mathlib2020}. To our knowledge, our artifact is the first complete machine-checked formalization of the Robertson--Seymour--Thomas (1999) / McCuaig (2004) Pfaffian brace structure theorem, McCuaig's (2001) brace generation theorem, and the Heawood splitter theorem in any proof assistant.
 
 {\small\raggedright
-\begin{thebibliography}{12}
+\begin{thebibliography}{13}
+\setlength{\itemsep}{1.5pt}
+\setlength{\parskip}{0pt}
+
+\bibitem{Erdos151}
+T.~F. Bloom.
+\newblock \emph{Erd\H{o}s Problems}, Problem~\#151.
+\newblock \url{https://www.erdosproblems.com/151}.
 
 \bibitem{Erdos1988}
 P.~Erd\H{o}s.
@@ -335,7 +343,6 @@ P.~Erd\H{o}s, T.~Gallai, and Zs.~Tuza.
 \newblock Covering the cliques of a graph with vertices.
 \newblock \emph{Discrete Mathematics}, 108(1--3):279--289, 1992.
 \newblock \href{https://doi.org/10.1016/0012-365X(92)90681-5}{doi:10.1016/0012-365X(92)90681-5}.
-\newblock See also T.~F. Bloom, \emph{Erd\H{o}s Problems}, Problem~\#151, \url{https://www.erdosproblems.com/151}.
 
 \bibitem{Gonthier2008}
 G.~Gonthier.
