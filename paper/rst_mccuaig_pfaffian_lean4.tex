@@ -1,0 +1,403 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{placeins}
+\usepackage{float}
+\emergencystretch=2em
+\let\oldunderscore\_
+\renewcommand{\_}{\oldunderscore\allowbreak}
+\usepackage{geometry}
+\usepackage{microtype}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{graphicx}
+
+\geometry{margin=1in}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={A Complete Formalization of the Robertson-Seymour-Thomas / McCuaig Pfaffian Brace Structure Theorem in Lean 4, with Applications to Erdos Problem \#151},
+  pdfauthor={Josue Gonzalez}
+}
+
+\lstdefinelanguage{Lean4}{
+  morekeywords={def,theorem,lemma,structure,inductive,where,namespace,end,open,import,by,exact,intro,rcases,obtain,have,let,Prop,Type,Sort,noncomputable,public,module},
+  sensitive=true,
+  morecomment=[l]{--},
+  morecomment=[n]{/-}{-/},
+  basicstyle=\ttfamily\small,
+  keywordstyle=\bfseries\color{blue!70!black},
+  commentstyle=\itshape\color{gray!70!black},
+  breaklines=true,
+  columns=fullflexible
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{A Complete Formalization of the Robertson--Seymour--Thomas / McCuaig Pfaffian Brace Structure Theorem in Lean~4, with Applications to Erd\H{o}s Problem~\#151}
+
+\author{Josu\'e Gonz\'alez}
+\date{December 27, 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We present a complete, machine-checked formalization in Lean~4 and Mathlib of the Robertson--Seymour--Thomas (1999) and McCuaig (2004) structural characterization of Pfaffian bipartite braces. Every finite Pfaffian bipartite brace with no Heawood matching minor either admits a combinatorial genus-0 sphere embedding in which every non-facial $4$-cycle is separating, or decomposes along a $4$-vertex trisector into three matching-minor pieces; consequently, every Pfaffian brace of order $|U| \ge 8$ admits a $4$-sum decomposition into planar leaves. The formalization spans $32$ Lean~4 modules totaling $128{,}489$ lines of code ($92{,}965$ lines in the final lifting phase alone), compiles cleanly under Lean~4.37.1 with zero \texttt{sorry} or forbidden escape hatches, and depends strictly on the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+As headline combinatorial corollaries, we formally close the triangle-2-colorability conjecture for graphs with at most $3$ triangles per edge (\texttt{triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3}) and obtain the corresponding Erd\H{o}s Problem~\#151 consequences: unconditional verification for all $n \le 22$, linear maximal-clique graphs, and graphs with at most $3$ triangles per edge, together with the frontier dichotomy \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey} establishing Erd\H{o}s~\#151 for $n = 40$ or $n = 41$ conditional solely on explicit Ramsey-number hypotheses \texttt{Known\allowbreak Ramsey3\allowbreak Bounds\allowbreak Up\allowbreak To39} and \texttt{H 41 <= 10}. General Erd\H{o}s Problem~\#151 for $n \ge 40$ remains open.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C70 (Factorization, matching, partitioning, covering and packing), 05C10 (Planar graphs; geometric and topological aspects of graph theory), 05C55 (Generalized Ramsey theory), 68V20 (Formalization of mathematics in connection with theorem provers).
+
+\noindent\textbf{ACM CCS:} Theory of computation $\rightarrow$ Logic $\rightarrow$ Logic and verification; Mathematics of computing $\rightarrow$ Discrete mathematics $\rightarrow$ Graph theory.
+
+\noindent\textbf{Keywords:} Formal verification, Lean~4, Mathlib, Pfaffian orientations, bipartite braces, matching minors, Robertson--Seymour--Thomas theorem, McCuaig's theorem, Erd\H{o}s Problem~\#151.
+
+\section{Introduction}
+
+In 1913, P\'olya asked when the permanent of a $(0,1)$-matrix can be computed as the determinant of a sign matrix obtained by negating a subset of its $1$-entries. In graph-theoretic terms, this is the problem of recognizing \emph{Pfaffian bipartite graphs}: bipartite graphs whose edges can be signed in $\{\pm 1\}$ so that every conformal cycle of length $2k$ has sign parity $k + 1 \pmod 2$ (equivalently, under any perfect matching $M$, the associated directed graph admits a signing with no evenly signed directed circuit). Little (1975)~\cite{Little1975} proved that a bipartite graph is Pfaffian if and only if it contains no even subdivision of $K_{3,3}$ as a conformal subgraph, but this characterization did not yield a polynomial-time recognition algorithm.
+
+A landmark breakthrough was achieved independently by Robertson, Seymour, and Thomas (1999)~\cite{RST1999} and McCuaig (2004)~\cite{McCuaig2004}: every Pfaffian bipartite \emph{brace} (a $2$-extendable bipartite graph) is either isomorphic to the Heawood graph ($14$ vertices, $21$ edges) or can be constructed from planar braces by repeated $4$-cycle sums ($4$-sums). This structural theorem simultaneously resolved P\'olya's permanent problem, the even directed circuit problem for digraphs, and the recognition of Pfaffian bipartite graphs in polynomial time.
+
+Formalizing the Robertson--Seymour--Thomas / McCuaig theorem in an interactive theorem prover poses substantial challenges that distinguish it from algebraic or analytic formalizations:
+\begin{enumerate}
+  \item \textbf{Matching-minor induction and brace generation:} McCuaig's (2001)~\cite{McCuaig2001} brace generation theorem reduces every non-primitive brace via edge deletion, single bicontraction, or double bicontraction, requiring tight-set uncrossing and rank augmentation over finite sets.
+  \item \textbf{Combinatorial surface topology without point-set overhead:} Lifting planarity across bicontractions demands a discrete rotation-system calculus (\texttt{SphereBipMap}), Euler's formula, face-boundary homology over $\mathbb{Z}/2\mathbb{Z}$, and a discrete Jordan curve theorem for $4$-cycles.
+  \item \textbf{Deep structural case analysis:} Lifting the dichotomy across double bicontractions (\texttt{hbicBoth\_strong}) branches into trisector lifting and three planar subcases (the non-cofacial, cofacial, and adjacent double-bicontraction planar subcases in McCuaig's structural induction~\cite{McCuaig2004}, implemented as Cases~5, 6, and~7), where informal paper proofs frequently elide degenerate boundary interactions and component splits.
+\end{enumerate}
+
+\subsection{Contributions}
+
+This paper reports the complete Lean~4~\cite{MouraUllrich2021} + Mathlib~\cite{Mathlib2020} formalization in the \texttt{MathLean} repository, with the following verified contributions:
+\begin{itemize}
+  \item \textbf{Complete Pfaffian Brace Structure Theorem:} Unconditional machine-checked proofs of five headline results: \texttt{strong\allowbreak Pfaffian\allowbreak Retract\allowbreak Lifting\allowbreak Step}, \texttt{pfaffian\allowbreak Brace\allowbreak Structural\allowbreak Dichotomy}, \texttt{mc\allowbreak Cuaig\allowbreak General\allowbreak Pfaffian\allowbreak Decomposition}, \texttt{mc\allowbreak Cuaig\allowbreak Pfaffian\allowbreak Four\allowbreak Sum\allowbreak Decomposition}, and \texttt{rst\allowbreak Cubic\allowbreak Pfaffian\allowbreak Brace\allowbreak Dichotomy}.
+  \item \textbf{Reusable Combinatorial Infrastructure:} Self-contained Lean~4 libraries for bipartite braces (\texttt{D1}), planar $4$-sums (\texttt{D2}), McCuaig brace generation (\texttt{D3}), the Heawood splitter theorem (\texttt{D4}), and genus-$0$ combinatorial rotation systems with discrete Jordan separation (\texttt{D5/Base}).
+  \item \textbf{Exact Artifact Metrics:} $32$ Lean~4 modules comprising $128{,}489$ total lines ($92{,}965$ lines across the $14$ Phase~D5 files), verified by \texttt{lake build Math\allowbreak Lean.\allowbreak Erdos151.\allowbreak D5\_Pfaffian\allowbreak Structure} (exit code $0$, $4{,}000$ build jobs), $0$ occurrences of \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{unsafe}, \texttt{implemented\_by}, \texttt{extern}, \texttt{native\_decide}, \texttt{bv\_decide}, \texttt{decide +native}, or \texttt{debug.\allowbreak skip\allowbreak Kernel\allowbreak TC}, and \texttt{\#print axioms} strictly \texttt{[propext, Classical.choice, Quot.sound]} on all eight headline theorems.
+  \item \textbf{Applications to Erd\H{o}s Problem~\#151:} Unconditional formal proof of \texttt{triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3} (every finite graph with at most $3$ triangles per edge admits a red--blue edge-$2$-coloring with no monochromatic triangle), unconditional Erd\H{o}s~\#151 for $n \le 22$, linear maximal-clique graphs, and $\le 3$ triangles per edge, and the exact conditional frontier theorem \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey}.
+\end{itemize}
+
+\section{Formal Definitions and Architecture}
+
+All definitions live under the \texttt{MathLean.Erdos151} namespace hierarchy on top of Lean~4.37.1~\cite{MouraUllrich2021} and Mathlib~\texttt{v4.37.1}~\cite{Mathlib2020} (commit \texttt{58f6e1abec\allowbreak d1dd1ec62c\allowbreak 854c5c1d0a\allowbreak a266502bcf}).
+
+\subsection{Core Graph-Theoretic and Topological Objects}
+
+\paragraph{Bipartite Graphs and Braces (\texttt{D1\_General\allowbreak Braces.\allowbreak lean}).}
+A finite simple bipartite graph on parts $U, W$ with decidable adjacency is represented as:
+\begin{lstlisting}[language=Lean4]
+structure BipGraph (U W : Type*) [Fintype U] [Fintype W]
+    [DecidableEq U] [DecidableEq W] where
+  adj : U -> W -> Prop
+  decAdj : DecidableRel adj
+\end{lstlisting}
+A balanced bipartite graph is a \emph{brace} (\texttt{BipGraph.IsBrace}) when $|U| = |W|$ and every nonempty $S \subseteq U$ with $|S| \le |U| - 2$ satisfies $|N_G(S)| \ge |S| + 2$. In \texttt{D1}, we prove equivalence between \texttt{BipGraph.IsBrace} and the cubic specialization \texttt{IsCubicBrace} used in Phase~C for cubic bipartite graphs admitting a strongly connected perfect matching (\texttt{is\allowbreak Cubic\allowbreak Brace\_of\_is\allowbreak Brace} and \texttt{is\allowbreak Brace\_of\_is\allowbreak Cubic\allowbreak Brace\_of\_strongly\allowbreak Connected}), and \texttt{exists\_pm\_with\_two\_edges} (in \texttt{D5/Bic\allowbreak Both\_Case7\_Part2.\allowbreak lean}) proves that every brace with $4 \le |U|$ is $2$-extendable.
+
+\paragraph{Matching-Independent Pfaffian Signings (\texttt{D1\_General\allowbreak Braces.\allowbreak lean}).}
+A signing $\sigma : U \to W \to \mathrm{Bool}$ is \emph{bipartite Pfaffian} (\texttt{Is\allowbreak Bipartite\allowbreak Pfaffian\allowbreak Signing}) if every conformal $2k$-cycle ($k \ge 2$) has sign sum congruent to $k + 1 \pmod 2$. \texttt{Has\allowbreak Bipartite\allowbreak Pfaffian\allowbreak Signing G} asserts the existence of such a $\sigma$. We prove \texttt{has\allowbreak Bipartite\allowbreak Pfaffian\allowbreak Signing\_iff\_has\allowbreak Pfaffian\allowbreak Signing}, showing equivalence with the directed-graph Pfaffian signing of $G$ oriented by any perfect matching $M : U \simeq W$.
+
+\paragraph{Matching Minors (\texttt{D1\_General\allowbreak Braces.\allowbreak lean}).}
+The relation \texttt{HasMatchingMinor H G} is defined inductively by six constructors: bipartition-preserving isomorphism (\texttt{iso}), conformal subgraphs (\texttt{conformal}), atomic edge bisubdivision (\texttt{bisubdivide}), bicontraction of a degree-$2$ vertex on the $W$-side (\texttt{bicontractW}), bicontraction of a degree-$2$ vertex on the $U$-side (\texttt{bicontractU}), and transitivity (\texttt{trans}). We prove Pfaffian monotonicity (\texttt{has\allowbreak Bipartite\allowbreak Pfaffian\allowbreak Signing\_of\_matching\allowbreak Minor}) and Little's obstruction (\texttt{not\_pfaffian\_of\_k33\_minor}).
+
+\paragraph{Combinatorial Sphere Maps (\texttt{D5/Base.lean}).}
+To avoid point-set topology while keeping planarity completely faithful for connected finite graphs, Phase~D5 introduces genus-$0$ combinatorial rotation systems (shown below in ASCII transliteration of Lean's Unicode fields $\sigma$, \texttt{tail\_}$\sigma$, and $\sigma$\texttt{\_trans}):
+\begin{lstlisting}[language=Lean4]
+structure SphereBipMap (G : BipGraph U W) where
+  sigma : Equiv.Perm (Dart G)
+  tail_sigma : forall d : Dart G, (sigma d).tail = d.tail
+  sigma_trans : forall d1 d2 : Dart G,
+    d1.tail = d2.tail -> exists k : Nat, (sigma^[k]) d1 = d2
+  F : Type
+  instFintypeF : Fintype F
+  instDecEqF : DecidableEq F
+  faceOf : Dart G -> F
+  faceOf_surj : Function.Surjective faceOf
+  faceOf_eq_iff : forall d1 d2 : Dart G,
+    faceOf d1 = faceOf d2 <->
+      exists k : Nat, ((sigma * Dart.rev)^[k]) d1 = d2
+  euler : Fintype.card U + Fintype.card W + Fintype.card F
+        = (edgeFinset G).card + 2
+\end{lstlisting}
+The face-boundary permutation is $\varphi = \sigma \circ \mathrm{rev}$. Each \texttt{SphereBipMap G} forgets directly to the simpler \texttt{PlanarBipMap G} interface of \texttt{D2\_FourSums.lean}.
+
+\paragraph{Four-Cuts, Trisectors, and 4-Sum Decompositions (\texttt{D2\_FourSums.lean}, \texttt{D5/Base.lean}).}
+A \texttt{FourCut G} specifies four distinct cut vertices $\{u_1, u_2\} \subseteq U$, $\{w_1, w_2\} \subseteq W$ separating $G$ into two nonempty non-adjacent sides. A \texttt{Trisector G} refines this into three pairwise-nonadjacent nonempty sides $(U_i, W_i)$ ($i = 1, 2, 3$) around $\{u_1, u_2, w_1, w_2\}$, inducing three smaller bipartite pieces \texttt{T.piece1}, \texttt{T.piece2}, \texttt{T.piece3}. Finally, \texttt{FourSumDecomp G} (\texttt{D2}) is an inductive tree whose leaves are planar bipartite maps with minimum degree $\ge 3$ and whose internal nodes are $2$-part (\texttt{IsTwoFourSum}) or $3$-part (\texttt{IsThreeFourSum}) $4$-sums.
+
+\subsection{Module Architecture and Exact Line Counts}
+
+Figure~\ref{fig:architecture} maps the end-to-end dependency DAG across the core Pfaffian structure track (Phases~D1--D5) and the Erd\H{o}s~\#151 application track (Phases~C1--C4e4), while Table~\ref{tab:modules} summarizes the verified line counts of all $32$ Lean~4 modules in \texttt{MathLean}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_architecture.pdf}
+\caption{End-to-end proof architecture and dependency DAG of \texttt{MathLean} ($32$ modules, $128{,}489$ lines). The core Pfaffian structure track (Phases~D1--D5, left) establishes the unconditional Robertson--Seymour--Thomas / McCuaig structural dichotomy, which combines with the Erd\H{o}s~\#151 reduction chain (Phases~C1--C4e4, right) to close \texttt{triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3} unconditionally and \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey} conditionally on explicit Ramsey bounds.}
+\label{fig:architecture}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Complete module inventory of \texttt{MathLean} ($32$ files, $128{,}489$ lines). All files compile with zero \texttt{sorry} and strictly standard axioms.}
+\label{tab:modules}
+\footnotesize
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Phase / Group} & \textbf{Module(s)} & \textbf{Lines} \\
+\midrule
+Core & \texttt{Basic.lean} & 1 \\
+Erd\H{o}s \#151 Core & \texttt{Erdos151.lean} & 5,282 \\
+\midrule
+C1: Seymour (1974) & \texttt{C1\_Seymour.lean} & 733 \\
+C2: Kruskal--Katona & \texttt{C2\_Kruskal\allowbreak Katona.\allowbreak lean} & 770 \\
+C3: No Even Dicycle & \texttt{C3a\_Digraph.lean}, \texttt{C3b\_No\allowbreak Even\allowbreak Cycle.\allowbreak lean} & 575 \\
+C4a--C4d: Cubic Cuts \& Heawood & \texttt{C4a\_Leaf\allowbreak Contradiction.\allowbreak lean}--\texttt{C4d\_Heawood\allowbreak Brace.\allowbreak lean} & 2,651 \\
+C4e1--C4e4: RST Reduction & \texttt{C4e1\_Pfaffian\allowbreak Minor.\allowbreak lean}--\texttt{C4e4\_RST\allowbreak Reduction.\allowbreak lean} & 1,349 \\
+\midrule
+D1: General Braces \& Minors & \texttt{D1\_General\allowbreak Braces.\allowbreak lean} & 1,589 \\
+D2: Planar Maps \& 4-Sums & \texttt{D2\_FourSums.lean} & 686 \\
+D3: McCuaig Brace Generation & \texttt{D3\_Brace\allowbreak Generation.\allowbreak lean} & 10,438 \\
+D4: Heawood Splitter Theorem & \texttt{D4\_Heawood\allowbreak Splitter.\allowbreak lean} & 11,450 \\
+\midrule
+D5 Base \& \texttt{hdel\_strong} & \texttt{D5/Base.lean} & 21,173 \\
+D5 Single Bicontraction (\texttt{hbicW}) & \texttt{D5/BicWCaseB\_\{Part1,Case3,H32,Close\}.lean} & 26,049 \\
+D5 Double Bicontraction: Case A & \texttt{D5/Bic\allowbreak Both\_Case\allowbreak A.\allowbreak lean} & 8,007 \\
+D5 Double Bicontraction: Case 5 & \texttt{D5/BicBoth\_Case5\_Part\{1,2,3\}.lean} & 17,912 \\
+D5 Double Bicontraction: Case 6 & \texttt{D5/BicBoth\_Case6\_Part\{1,2\}.lean} & 10,562 \\
+D5 Double Bicontraction: Case 7 & \texttt{D5/BicBoth\_Case7\_Part\{1,2\}.lean} & 9,072 \\
+D5 Top-Level Assembly & \texttt{D5\_Pfaffian\allowbreak Structure.\allowbreak lean} & 190 \\
+\midrule
+\textbf{Total} & \textbf{32 modules} & \textbf{128,489} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+\section{Proof Highlights Across Phases D1--D5}
+
+\subsection{Phase D1: General Braces and Matching Minors}
+\texttt{D1\_General\allowbreak Braces.\allowbreak lean} lifts the cubic bipartite framework of Phase~C to arbitrary finite bipartite graphs. Key verified results include matching-change invariance of Pfaffian signings (\texttt{has\allowbreak Pfaffian\allowbreak Signing\_of\_matching\_change}), Pfaffian monotonicity under \texttt{HasMatchingMinor}, and Little's $K_{3,3}$ obstruction (\texttt{not\_pfaffian\_of\_k33\_minor}). Notably, during Phase~D3 we discovered via an explicit Heawood retraction (\texttt{heawood\_retract\_biwheel\_four}) that retracting an edge of the $3$-regular Heawood graph yields a brace isomorphic to \texttt{biwheel 4} (which has a degree-$4$ vertex), proving that bicontraction cannot be simulated purely by conformal subgraphs and bisubdivisions; adding the explicit \texttt{bicontractW} and \texttt{bicontractU} constructors to \texttt{HasMatchingMinor} resolved this faithfully (\texttt{heawood\_retract\_has\allowbreak Matching\allowbreak Minor}) while preserving Pfaffian monotonicity.
+
+\subsection{Phase D2: Four-Sums and Disjoint \texorpdfstring{$C_4$}{C4} Inheritance}
+\texttt{D2\_FourSums.lean} formalizes general planar bipartite maps (\texttt{PlanarBipMap}), proves that every brace has minimum degree at least $3$ (\texttt{min\allowbreak Deg\allowbreak Ge\allowbreak Three\_of\_is\allowbreak Brace}), establishes the generalized Euler bound $f_4 \ge 6$ (\texttt{six\_le\_card\_four\allowbreak Faces\_of\_min\allowbreak Deg\_ge\_three}), and proves that any \texttt{FourSumDecomp} of a brace yields at least two edge-disjoint $4$-cycles (\texttt{exists\_two\_edge\_disjoint\_c4\_of\_four\allowbreak Sum\allowbreak Decomp}). This establishes the clean end-to-end implication chain:
+\begin{align*}
+  &\texttt{Mc\allowbreak Cuaig\allowbreak General\allowbreak Pfaffian\allowbreak Decomposition} \\
+  &\qquad\implies \texttt{Mc\allowbreak Cuaig\allowbreak Pfaffian\allowbreak Four\allowbreak Sum\allowbreak Decomposition} \\
+  &\qquad\implies \texttt{RST\allowbreak Cubic\allowbreak Pfaffian\allowbreak Brace\allowbreak Dichotomy} \\
+  &\qquad\implies \texttt{Triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3}.
+\end{align*}
+
+\subsection{Phase D3: McCuaig (2001) Brace Generation}
+\texttt{D3\_Brace\allowbreak Generation.\allowbreak lean} ($10{,}438$ lines) formalizes McCuaig's brace generation theorem. We define the three infinite primitive brace families (\texttt{bipartitePrism}, \texttt{mobiusLadder}, \texttt{biwheel}), prove \texttt{IsBrace} for all three, and prove that every odd M\"obius ladder is non-Pfaffian (\texttt{not\_pfaffian\_mobius\allowbreak Ladder}). Using submodularity of neighborhoods and Lov\'asz--McCuaig tight-set uncrossing (\texttt{is\allowbreak Tight\allowbreak Set\_inter\_and\_union}), we characterize removable edges via blocking tight sets (\texttt{is\allowbreak Removable\allowbreak Edge\_iff\_no\_blocking\_tight\allowbreak Set}). For all $|U| \ge 5$, a uniform Lucchesi--de~Carvalho--Murty (2015)~\cite{LCM2015} rank-augmentation argument proves \texttt{mc\allowbreak Cuaig\allowbreak Thin\allowbreak Edge\allowbreak Dichotomy}, yielding unconditional retraction generation to McCuaig primitives (\texttt{exists\_primitive\_has\allowbreak Brace\allowbreak Retract}) and, for Pfaffian braces, strictly to prisms or biwheels.
+
+\subsection{Phase D4: The Heawood Splitter Theorem}
+\texttt{D4\_Heawood\allowbreak Splitter.\allowbreak lean} ($11{,}450$ lines) proves \texttt{heawood\allowbreak Splitter\allowbreak Theorem}: every Pfaffian brace containing \texttt{Heawood\allowbreak Graph.\allowbreak to\allowbreak Bip\allowbreak Graph} as a matching minor is isomorphic to \texttt{Heawood\allowbreak Graph.\allowbreak to\allowbreak Bip\allowbreak Graph}. The proof combines edge-transitivity of the Heawood graph (\texttt{heawood\_edge\_transitive}) with an exhaustive conformal-bisubdivision analysis showing that any proper Pfaffian brace extension of the Heawood graph forces a $K_{3,3}$ matching minor.
+
+\subsection{Phase D5: Strong Pfaffian Retract Lifting}
+Phase~D5 proves the structural dichotomy by well-founded induction on \texttt{braceMeasure}. Rather than lifting bare \texttt{PlanarBipMap}, we strengthen the induction invariant to \texttt{Strong\allowbreak Pfaffian\allowbreak Dichotomy\allowbreak At G}:
+\[
+  \texttt{Nonempty (SphereBipMap G)} \;\lor\;
+  \bigl(\exists T : \texttt{Trisector G},\;
+    \bigwedge_{i=1}^3 \texttt{HasMatchingMinor } T.\texttt{piece}_i\; G\bigr).
+\]
+This stronger invariant is essential because lifting planarity across edge addition and vertex expansion requires explicit cyclic dart orders $\sigma$ and face boundaries $\varphi$.
+
+\paragraph{Discrete Jordan Curve Theorem for $4$-Cycles.}
+In \texttt{D5/Base.lean}, we build $\mathbb{Z}/2\mathbb{Z}$ homology on the edge space of a connected \texttt{SphereBipMap M}, proving that the face boundaries span the cycle space (\texttt{range\_face\allowbreak Bdry\allowbreak Map\_eq\_cycle\allowbreak Space}). As a direct corollary, \texttt{Sphere\allowbreak Bip\allowbreak Map.\allowbreak c4\_facial\_or\_is\allowbreak Sep\allowbreak C4} proves that every $4$-cycle in a brace with a \texttt{SphereBipMap} is either a face boundary or a separating $4$-cycle (\texttt{FourCut.IsSepC4}). Consequently, \texttt{Strong\allowbreak Pfaffian\allowbreak Dichotomy\allowbreak At} implies \texttt{Pfaffian\allowbreak Brace\allowbreak Structural\allowbreak Dichotomy} unconditionally.
+
+\paragraph{Retraction Branches: Edge Deletion and Single Bicontraction.}
+For edge deletion (\texttt{hdel\_strong} in \texttt{D5/Base.lean}), if $H = G - u_0 w_0$ has a \texttt{SphereBipMap}, either $u_0$ and $w_0$ share a face (so \texttt{Sphere\allowbreak Bip\allowbreak Map.\allowbreak add\allowbreak Edge\_cofacing} directly embeds $G$), or non-cofacing yields a $K_{3,3}$ minor contradicting Pfaffianity. For single bicontraction (\texttt{hbicW\_strong} across \texttt{D5/Base.lean} and four \texttt{BicWCaseB\_*} submodules), we lift both the trisector branch (Case~A) and the planar branch (Case~B) by analyzing vertex-splitting intervals in the cyclic rotation $\sigma$ around the contracted vertex.
+
+\paragraph{Double Bicontraction (\texttt{hbicBoth\_strong}).}
+Figure~\ref{fig:d5-lifting} illustrates the three brace retraction operations from $G$ to $H$ together with the lifting case tree of \texttt{hbicBoth\_strong}. The final and most intricate step lifts \texttt{Strong\allowbreak Pfaffian\allowbreak Dichotomy\allowbreak At} from $H = \texttt{bicBothGraph G}$ back to $G$, splitting into four major cases:
+
+\begin{itemize}
+  \item \textbf{Case~A (\texttt{Bic\allowbreak Both\_Case\allowbreak A.\allowbreak lean}, $8{,}007$ lines):} $H$ admits a \texttt{Trisector T}. Lifting $T$ across both bicontractions reduces to checking how the expanded vertices interact with the three sides of $T$. In the hardest subcase (\texttt{hcontra\_both\allowbreak Cut\_m3}), where both cut vertices $u_1$ and $w_1$ are expanded and all three sides are active, formalization revealed that a naive pure-contradiction statement (\texttt{False}) is false: two sides can split off disjoint pure components of the same type without creating a $K_{3,3}$ minor. Refining the return type of \texttt{hcontra\_both\allowbreak Cut\_m3} to produce either a $K_{3,3}$ contradiction or a new \texttt{Trisector G} with all three pieces as matching minors of $G$ closed Case~A cleanly.
+  \item \textbf{Case~7 (\texttt{BicBoth\_Case7\_Part\{1,2\}.lean}, $9{,}072$ lines):} $H$ has a \texttt{SphereBipMap M} and the two contracted vertices $x, y$ are adjacent in $H$. Using cyclic-interval analysis on $\sigma$ around $x$ and $y$, \texttt{hbicBoth\_case7} constructs either a \texttt{SphereBipMap G} or a \texttt{Trisector G} with matching-minor pieces.
+  \item \textbf{Case~6 (\texttt{BicBoth\_Case6\_Part\{1,2\}.lean}, $10{,}562$ lines):} $H$ has a \texttt{SphereBipMap M} with $\neg H.\mathrm{adj}\; x\; y$ and $x, y$ sharing a face of $M$. \texttt{hbicBoth\_case6} constructs \texttt{Nonempty (SphereBipMap G)} by simultaneous rotation-system splitting and cofacing edge re-insertion.
+  \item \textbf{Case~5 (\texttt{BicBoth\_Case5\_Part\{1,2,3\}.lean}, $17{,}912$ lines):} $H$ has a \texttt{SphereBipMap M} with $\neg H.\mathrm{adj}\; x\; y$ and $x, y$ not sharing any face of $M$. Here \texttt{hbicBoth\_case5} proves \texttt{HasMatchingMinor Heawood\allowbreak Graph.\allowbreak to\allowbreak Bip\allowbreak Graph G}, contradicting the Heawood-minor-free hypothesis \texttt{hnoH}.
+\end{itemize}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig2_d5_lifting.pdf}
+\caption{Brace retraction operations and the Phase~D5 strong Pfaffian lifting case tree. \textbf{(a)}~The three retraction moves reducing $G$ to a smaller brace $H$: edge deletion (\texttt{deleteEdge}), single bicontraction (\texttt{bicontractW}), and double bicontraction (\texttt{bicBothGraph}). \textbf{(b)}~Decision tree of \texttt{hbicBoth\_strong}, lifting \texttt{Strong\allowbreak Pfaffian\allowbreak Dichotomy\allowbreak At H} back to $G$ across Case~A (trisector / $4$-sum lifting) and Case~B (genus-$0$ rotation-system lifting in Cases~7, 6, and~5, with Case~5 deriving a Heawood matching minor contradicting \texttt{hnoH}).}
+\label{fig:d5-lifting}
+\end{figure}
+
+Combining \texttt{hdel\_strong}, \texttt{hbicW\_strong}, and \texttt{hbicBoth\_strong} in \texttt{D5\_Pfaffian\allowbreak Structure.\allowbreak lean} proves \texttt{strong\allowbreak Pfaffian\allowbreak Retract\allowbreak Lifting\allowbreak Step} and immediately yields the headline theorem:
+
+\begin{theorem}[\texttt{Math\allowbreak Lean.\allowbreak Erdos151.\allowbreak D5.\allowbreak pfaffian\allowbreak Brace\allowbreak Structural\allowbreak Dichotomy}]
+For every finite bipartite brace $G$ with $4 \le |U|$, \texttt{Has\allowbreak Bipartite\allowbreak Pfaffian\allowbreak Signing G}, and $\neg$\,\texttt{Has\allowbreak Matching\allowbreak Minor Heawood\allowbreak Graph.\allowbreak to\allowbreak Bip\allowbreak Graph G}, either $G$ admits a planar bipartite map in which every $4$-cycle is facial or separating, or $G$ admits a trisector $T$ whose three pieces are matching minors of $G$.
+\end{theorem}
+
+Figure~\ref{fig:codebase} summarizes the quantitative effort across all phases of the $128{,}489$-line formalization, illustrating how the Phase~D5 strong retract-lifting engine ($92{,}965$ lines, $72.4\%$) dominates the proof engineering effort relative to the earlier reduction and generation phases.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_codebase_breakdown.pdf}
+\caption{Verified Lean~4 codebase breakdown across all $32$ modules ($128{,}489$ total lines, zero \texttt{sorry}, standard axioms only). Phase~D5 accounts for $92{,}965$ lines ($72.4\%$), led by the double-bicontraction submodules and top-level assembly ($45{,}743$ lines, $35.6\%$), single bicontraction ($26{,}049$ lines, $20.3\%$), and the sphere-map homology foundation \texttt{D5/Base.lean} ($21{,}173$ lines, $16.5\%$).}
+\label{fig:codebase}
+\end{figure}
+
+\section{Applications to Erd\H{o}s Problem~\#151}
+
+Erd\H{o}s Problem~\#151 (due to Erd\H{o}s and Gallai~\cite{Erdos1988,EGT1992}) asks whether every finite graph $G$ on $n$ vertices has clique transversal number $\tau(G) \le n - H(n)$, where $\tau(G)$ (\texttt{clique\allowbreak Transversal\allowbreak Number G}) is the minimum size of a vertex set intersecting every maximal clique of size $\ge 2$, and $H(n)$ (\texttt{H n}) is the largest $k$ such that every triangle-free graph on $n$ vertices contains an independent set of size $k$.
+
+\subsection{The C1--C4e4 + D5 Chain for \texorpdfstring{$\le 3$}{<= 3} Triangles per Edge}
+
+A central bottleneck in Erd\H{o}s~\#151 is \texttt{Triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3}: every finite graph $G$ in which each edge lies in at most $3$ triangles admits a triangle-free spanning subgraph $F \le G$ hitting every triangle of $G$ (equivalently, a red--blue edge-$2$-coloring with no monochromatic triangle). Our formalization proves this unconditionally via the following verified chain:
+\begin{enumerate}
+  \item \textbf{C1 (\texttt{C1\_Seymour.lean}):} Seymour's (1974)~\cite{Seymour1974} reduction of a minimal counterexample to a $3$-regular triangle-edge incidence core.
+  \item \textbf{C2 (\texttt{C2\_Kruskal\allowbreak Katona.\allowbreak lean}):} Small Kruskal--Katona bounds ($\le 7$ edges imply $\le 4$ triangles), excluding the Fano and punctured-Fano configurations and forcing $\ge 8$ edges.
+  \item \textbf{C3 (\texttt{C3a\_Digraph.lean}, \texttt{C3b\_No\allowbreak Even\allowbreak Cycle.\allowbreak lean}):} Hall perfect matching, $2$-regularity, strong connectivity, and Thomassen coloring from an even directed cycle, reducing to a strongly connected $2$-regular digraph with no even directed cycle (hence a Pfaffian cubic bipartite graph).
+  \item \textbf{C4a--C4d:} Punctured-Fano leaf contradiction, symmetric tight $3$-cut contractions, sum-tree induction to a minimal cubic brace, and the generalized Moore bound $|U| \ge 7$ with uniqueness of \texttt{HeawoodGraph} at $|U| = 7$ (\texttt{C4e3\_Small\allowbreak Braces.\allowbreak lean}).
+  \item \textbf{C4e4 + D5:} Closing \texttt{RST\allowbreak Cubic\allowbreak Pfaffian\allowbreak Brace\allowbreak Dichotomy} for all $|U| \ge 8$ via \texttt{pfaffian\allowbreak Brace\allowbreak Structural\allowbreak Dichotomy} yields \texttt{Math\allowbreak Lean.\allowbreak Erdos151.\allowbreak D5.\allowbreak triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3} unconditionally.
+\end{enumerate}
+
+\subsection{Verified Erd\H{o}s~\#151 Results and Frontier Status}
+
+\begin{corollary}[Unconditional Erd\H{o}s~\#151 theorems in \texttt{MathLean}]
+The following hold unconditionally in Lean~4 with zero custom axioms:
+\begin{itemize}
+  \item \texttt{erdos\_151\_le\_22}: $\tau(G) \le n - H(n)$ for all $n \le 22$ and all $G$ on \texttt{Fin n}.
+  \item Linear maximal-clique graphs and graphs with $\le 2$ triangles per edge satisfy $\tau(G) \le n - H(n)$.
+  \item Combining \texttt{triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3} with \texttt{erdos\_151\_of\_edge\_in\_at\_most\_three\_triangles}: every graph in which each edge lies in at most $3$ triangles satisfies $\tau(G) \le n - H(n)$.
+\end{itemize}
+\end{corollary}
+
+\begin{corollary}[\texttt{Math\allowbreak Lean.\allowbreak Erdos151.\allowbreak D5.\allowbreak erdos\_151\_n40\_or\_n41\_of\_ramsey}]
+Assuming the explicit \texttt{Prop} hypotheses \texttt{Known\allowbreak Ramsey3\allowbreak Bounds\allowbreak Up\allowbreak To39} (encoding the classical Ramsey values $R(3, k)$ for $k \le 9$ and $R(3, 10) \ge 40$) and \texttt{H 41 <= 10}, Erd\H{o}s Problem~\#151 holds for $n = 40$ or for $n = 41$:
+\begin{align*}
+  &\bigl(\forall G : \mathrm{SimpleGraph}\;(\mathrm{Fin}\;40),\; \tau(G) \le 40 - H(40)\bigr) \\
+  &\qquad\lor\;
+  \bigl(\forall G : \mathrm{SimpleGraph}\;(\mathrm{Fin}\;41),\; \tau(G) \le 41 - H(41)\bigr).
+\end{align*}
+\end{corollary}
+
+General Erd\H{o}s Problem~\#151 for $n \ge 40$ remains \textbf{partial / open}: because $R(3, 10) \in \{40, 41\}$ is currently unknown, $H(40) \in \{9, 10\}$ is open, leaving clique-core residual cases ($2 \le |S| \le 5$ at $n = 41$ if $H(40) = 9$, and $2 \le |S| \le 6$ at $n = 40$ if $H(40) = 10$).
+
+\section{Statement Audit, Verification Gate, and Disclosures}
+
+A machine-checked proof guarantees logical validity relative to its formal definitions, but does not by itself guarantee that the formal definitions faithfully match the mathematical literature. We explicitly audit both layers and document our development methodology and reproducibility protocol.
+
+\subsection{Statement Faithfulness Audit}
+\begin{itemize}
+  \item \textbf{Braces and Pfaffianity:} \texttt{BipGraph.IsBrace} uses the standard Hall-excess characterization ($|U| = |W|$ and $|N(S)| \ge |S| + 2$ for $1 \le |S| \le |U| - 2$). In \texttt{D1}, this is proved equivalent to the cubic brace definition \texttt{IsCubicBrace} for cubic bipartite graphs admitting a strongly connected perfect matching (\texttt{is\allowbreak Cubic\allowbreak Brace\_of\_is\allowbreak Brace}, \texttt{is\allowbreak Brace\_of\_is\allowbreak Cubic\allowbreak Brace\_of\_strongly\allowbreak Connected}), and \texttt{exists\_pm\_with\_two\_edges} (in \texttt{D5/Bic\allowbreak Both\_Case7\_Part2.\allowbreak lean}) proves the forward implication that every brace with $4 \le |U|$ is $2$-extendable (the converse direction is not formalized). \texttt{Has\allowbreak Bipartite\allowbreak Pfaffian\allowbreak Signing} quantifies over all conformal $2k$-cycles ($k \ge 2$) and is proved equivalent to digraph Pfaffianity under every perfect matching.
+  \item \textbf{Matching Minors with Explicit Bicontractions:} \texttt{HasMatchingMinor} includes six constructors---including explicit \texttt{bicontractW} and \texttt{bicontractU} steps alongside \texttt{iso}, \texttt{conformal}, \texttt{bisubdivide}, and \texttt{trans}---matching the standard matching-minor literature where bicontraction can increase maximum degree (as witnessed by \texttt{heawood\_retract\_biwheel\_four} and \texttt{heawood\_retract\_has\allowbreak Matching\allowbreak Minor}).
+  \item \textbf{Combinatorial Planarity vs.\ Point-Set Topology:} \texttt{SphereBipMap} formalizes genus-$0$ embeddings via dart rotation systems $(\sigma, \mathrm{rev})$ and Euler's identity $|U| + |W| + |F| = |E| + 2$. For connected finite graphs (in particular all braces with $|U| \ge 2$), this is combinatorially equivalent to a $2$-cell embedding in $S^2$, though we do not link it to a point-set topological model of $\mathbb{R}^2$ or $S^2$ in Mathlib.
+  \item \textbf{Explicit Ramsey Hypotheses and Open Scope of Erd\H{o}s~\#151:} \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey} introduces \emph{zero} axioms; all external Ramsey facts are passed as explicit \texttt{Prop} fields in \texttt{Known\allowbreak Ramsey3\allowbreak Bounds\allowbreak Up\allowbreak To39} (18 inequalities encoding $R(3, k)$ for $k \le 9$ and $R(3, 10) \ge 40$) plus \texttt{H 41 <= 10}. General Erd\H{o}s Problem~\#151 for $n \ge 40$ remains partial/open.
+  \item \textbf{Scope of \texttt{Mc\allowbreak Cuaig\allowbreak General\allowbreak Pfaffian\allowbreak Decomposition}:} Stated for all Pfaffian braces with $8 \le |U|$ (since the Heawood graph has $|U| = 7$, every Pfaffian brace of order $\ge 8$ is automatically Heawood-minor-free by \texttt{heawood\allowbreak Splitter\allowbreak Theorem}, so the dichotomy yields a \texttt{FourSumDecomp} directly).
+\end{itemize}
+
+\subsection{Methodology and AI-Assistance Disclosure}
+
+The Lean~4 formalization in \texttt{MathLean} was developed using AI-assisted theorem proving under human mathematical direction, architecture design, and statement auditing. In accordance with formal-verification standards, \textbf{no} claim of mathematical correctness rests on AI-generated prose or informal reasoning: every theorem statement, definition, and proof term in the $128{,}489$-line codebase is independently machine-checked by the Lean~4 kernel (\texttt{v4.37.1}) with zero \texttt{sorry}, zero custom axioms, and strictly the three standard axioms \texttt{[propext, Classical.choice, Quot.sound]}. AI assistance was also used in drafting and editing the manuscript text and figures, with all mathematical claims, citations, and formal statements audited against the Lean~4 kernel and primary literature.
+
+\subsection{Verification Gate, Artifact Availability, and Reproducibility}
+
+\paragraph{Artifact Availability.}
+The complete Lean~4 artifact ($32$ modules, $128{,}489$ lines, Apache-2.0 license, verified artifact commit \texttt{19cf7768c742}) is packaged for public release and available from the author upon release; all $32$ module SHA-256 digests are recorded in \texttt{STATUS.md}.
+
+\paragraph{Local Verification Gate.}
+The artifact passes a strict four-stage local verification gate under \texttt{leanprover/lean4:v4.\allowbreak 37.\allowbreak 1} and Mathlib \texttt{v4.37.1} (\texttt{58f6e1abec\allowbreak d1dd1ec62c\allowbreak 854c5c1d0a\allowbreak a266502bcf}):
+\begin{enumerate}
+  \item \textbf{Clean build:} \texttt{lake build Math\allowbreak Lean.\allowbreak Erdos151.\allowbreak D5\_Pfaffian\allowbreak Structure} exits with code $0$ across $4{,}000$ jobs, $0$ errors, and $0$ \texttt{sorry} warnings.
+  \item \textbf{Forbidden-token scan:} A token-aware scan across all $32$ \texttt{.lean} files confirms $0$ occurrences of \texttt{sorry}, \texttt{admit}, \texttt{axiom}, \texttt{unsafe}, \texttt{implemented\_by}, \texttt{extern}, \texttt{native\_decide}, \texttt{bv\_decide}, \texttt{decide +native}, or \texttt{debug.\allowbreak skip\allowbreak Kernel\allowbreak TC}.
+  \item \textbf{Axiom audit:} Running \texttt{\#print axioms} (via \texttt{lake env lean}) on all eight headline theorems (\texttt{hbicBoth\_strong}, \texttt{strong\allowbreak Pfaffian\allowbreak Retract\allowbreak Lifting\allowbreak Step}, \texttt{pfaffian\allowbreak Brace\allowbreak Structural\allowbreak Dichotomy}, \texttt{mc\allowbreak Cuaig\allowbreak General\allowbreak Pfaffian\allowbreak Decomposition}, \texttt{mc\allowbreak Cuaig\allowbreak Pfaffian\allowbreak Four\allowbreak Sum\allowbreak Decomposition}, \texttt{rst\allowbreak Cubic\allowbreak Pfaffian\allowbreak Brace\allowbreak Dichotomy}, \texttt{triangle\allowbreak Two\allowbreak Colorable\allowbreak Le3}, and \texttt{erdos\_151\_n40\_or\_n41\_of\_ramsey}) reports strictly \texttt{[propext, Classical.\allowbreak choice, Quot.\allowbreak sound]}.
+  \item \textbf{Immutability of earlier phases:} SHA-256 digests of all $18$ pre-D5 modules (\texttt{Basic.lean}, \texttt{Erdos151.lean}, \texttt{C1}--\texttt{D4}) are recorded in \texttt{STATUS.md} and verified bit-for-bit unchanged.
+\end{enumerate}
+
+\section{Related Work}
+
+Structural graph theory and combinatorial topology have seen landmark formalizations, notably Gonthier's Four Color Theorem in Coq~\cite{Gonthier2008}, the Flyspeck project's formalization of planar hypermaps in HOL Light and Isabelle/HOL~\cite{Hales2017}, and recent graph-minor and combinatorics developments in Lean~4~\cite{MouraUllrich2021} and Mathlib4~\cite{Mathlib2020}. To our knowledge, our artifact is the first complete machine-checked formalization of the Robertson--Seymour--Thomas (1999) / McCuaig (2004) Pfaffian brace structure theorem, McCuaig's (2001) brace generation theorem, and the Heawood splitter theorem in any proof assistant.
+
+{\small\raggedright
+\begin{thebibliography}{12}
+
+\bibitem{Erdos1988}
+P.~Erd\H{o}s.
+\newblock Problems and results in combinatorial analysis and graph theory.
+\newblock \emph{Discrete Mathematics}, 72(1--3):81--92, 1988.
+\newblock \href{https://doi.org/10.1016/0012-365X(88)90196-3}{doi:10.1016/0012-365X(88)90196-3}.
+
+\bibitem{EGT1992}
+P.~Erd\H{o}s, T.~Gallai, and Zs.~Tuza.
+\newblock Covering the cliques of a graph with vertices.
+\newblock \emph{Discrete Mathematics}, 108(1--3):279--289, 1992.
+\newblock \href{https://doi.org/10.1016/0012-365X(92)90681-5}{doi:10.1016/0012-365X(92)90681-5}.
+\newblock See also T.~F. Bloom, \emph{Erd\H{o}s Problems}, Problem~\#151, \url{https://www.erdosproblems.com/151}.
+
+\bibitem{Gonthier2008}
+G.~Gonthier.
+\newblock Formal proof---the four-color theorem.
+\newblock \emph{Notices of the American Mathematical Society}, 55(11):1382--1393, 2008.
+\newblock \url{https://www.ams.org/notices/200811/tx081101382p.pdf}.
+
+\bibitem{Hales2017}
+T.~Hales et al.
+\newblock A formal proof of the Kepler conjecture.
+\newblock \emph{Forum of Mathematics, Pi}, 5:e2, 2017.
+\newblock \href{https://doi.org/10.1017/fmp.2017.1}{doi:10.1017/fmp.2017.1}.
+
+\bibitem{Little1975}
+C.~H.~C. Little.
+\newblock A characterization of convertible $(0,1)$-matrices.
+\newblock \emph{Journal of Combinatorial Theory, Series B}, 18(3):187--208, 1975.
+\newblock \href{https://doi.org/10.1016/0095-8956(75)90048-9}{doi:10.1016/0095-8956(75)90048-9}.
+
+\bibitem{LCM2015}
+C.~L. Lucchesi, M.~H. de Carvalho, and U.~S.~R. Murty.
+\newblock Thin edges in braces.
+\newblock \emph{The Electronic Journal of Combinatorics}, 22(4):P4.14, 2015.
+\newblock \href{https://doi.org/10.37236/4141}{doi:10.37236/4141}.
+
+\bibitem{Mathlib2020}
+The mathlib Community.
+\newblock The Lean mathematical library.
+\newblock In \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs (CPP 2020)}, pages 367--381. ACM, 2020.
+\newblock \href{https://doi.org/10.1145/3372885.3373824}{doi:10.1145/3372885.3373824}.
+
+\bibitem{McCuaig2001}
+W.~McCuaig.
+\newblock Brace generation.
+\newblock \emph{Journal of Graph Theory}, 38(3):124--169, 2001.
+\newblock \href{https://doi.org/10.1002/jgt.1029}{doi:10.1002/jgt.1029}.
+
+\bibitem{McCuaig2004}
+W.~McCuaig.
+\newblock P\'olya's permanent problem.
+\newblock \emph{The Electronic Journal of Combinatorics}, 11(1):R79, 2004.
+\newblock \href{https://doi.org/10.37236/1832}{doi:10.37236/1832}.
+
+\bibitem{MouraUllrich2021}
+L.~de Moura and S.~Ullrich.
+\newblock The Lean~4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction -- CADE 28}, pages 625--635. Springer, 2021.
+\newblock \href{https://doi.org/10.1007/978-3-030-79876-5_37}{doi:10.1007/978-3-030-79876-5\_37}.
+
+\bibitem{RST1999}
+N.~Robertson, P.~D. Seymour, and R.~Thomas.
+\newblock Permanents, Pfaffian orientations, and even directed circuits.
+\newblock \emph{Annals of Mathematics}, 150(3):929--975, 1999.
+\newblock \href{https://doi.org/10.2307/121059}{doi:10.2307/121059}.
+
+\bibitem{Seymour1974}
+P.~D. Seymour.
+\newblock On the two-colouring of hypergraphs.
+\newblock \emph{The Quarterly Journal of Mathematics}, 25(1):303--311, 1974.
+\newblock \href{https://doi.org/10.1093/qmath/25.1.303}{doi:10.1093/qmath/25.1.303}.
+
+\end{thebibliography}
+}
+
+\end{document}
