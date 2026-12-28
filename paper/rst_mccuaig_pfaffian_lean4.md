@@ -1,4 +1,4 @@
-# A Complete Formalization of the Robertson–Seymour–Thomas / McCuaig Pfaffian Brace Structure Theorem in Lean 4, with Applications to Erdős Problem #151
+# Formalizing the Pfaffian Brace Structure Theorem in Lean 4
 
 **Josué González**  
 *December 27, 2026*

@@ -1,4 +1,4 @@
-# MathLean — Pfaffian Brace Structure Theorem & Erdős Problem #151 in Lean 4
+# Formalizing the Pfaffian Brace Structure Theorem in Lean 4
 
 A complete, self-contained **Lean 4 + Mathlib** formalization of the **Robertson–Seymour–Thomas (1999) / McCuaig (2004) Pfaffian Brace Structure Theorem** and its applications to **Erdős Problem #151**.
 
