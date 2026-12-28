@@ -155,7 +155,7 @@ The Lean 4 formalization in `MathLean` was developed using AI-assisted theorem p
 
 ### 5.3 Verification Gate, Artifact Availability, and Reproducibility
 
-- **Artifact Availability:** The complete Lean 4 artifact (`32` modules, `128,489` lines, Apache-2.0 license, verified artifact commit `19cf7768c742`) is packaged for public release and available from the author upon release; all `32` module SHA-256 digests are recorded in `STATUS.md`.
+- **Artifact Availability:** The complete Lean 4 artifact (`32` modules, `128,489` lines, Apache-2.0 license, verified artifact commit `19cf7768c742`) is publicly available at <https://github.com/josgonhe/pfaffian-brace-lean4>; all `32` module SHA-256 digests are recorded in `STATUS.md`.
 - **Local Verification Gate:** Under `leanprover/lean4:v4.37.1` and Mathlib `v4.37.1` (`58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`):
   1. `lake build MathLean.Erdos151.D5_PfaffianStructure` exits `0` (`4,000` jobs).
   2. Token scan across all `32` `.lean` files finds `0` forbidden tokens (`sorry`, `admit`, `axiom`, `unsafe`, `implemented_by`, `extern`, `native_decide`, `bv_decide`, `decide +native`, `debug.skipKernelTC`).

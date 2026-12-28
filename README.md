@@ -37,6 +37,10 @@ All theorems below are unconditionally verified in Lean 4 (with zero custom axio
 - `STATUS.md` — Full phase-by-phase verification log and 32-file SHA-256 manifest.
 - `paper/` — Local paper drafts (`rst_mccuaig_pfaffian_lean4.tex` and `rst_mccuaig_pfaffian_lean4.md`).
 
+## Public Repository
+
+The source is publicly available at <https://github.com/josgonhe/pfaffian-brace-lean4> (Apache-2.0 license). The verified Lean 4 artifact is commit `19cf7768c742` on that repository.
+
 ## Reproducing the Verification Gate Locally
 
 ```bash
