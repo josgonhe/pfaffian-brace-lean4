@@ -4,7 +4,7 @@ A complete, self-contained **Lean 4 + Mathlib** formalization of the **Robertson
 
 - **Toolchain:** `leanprover/lean4:v4.37.1`
 - **Mathlib:** `v4.37.1` (rev `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`)
-- **Size:** `32` `.lean` modules, `128,489` total lines (`92,965` lines in Phase D5 alone)
+- **Size:** `32` `.lean` modules, `128,823` total lines (`93,220` lines in Phase D5 alone)
 - **Verification gate:** `lake build MathLean.Erdos151.D5_PfaffianStructure` exits `0` (`4,000` jobs), `0` `sorry` / forbidden tokens, `#print axioms` strictly `[propext, Classical.choice, Quot.sound]` on all 8 headline theorems.
 
 ## Headline Verified Theorems (`MathLean.Erdos151.D5`)
@@ -16,7 +16,7 @@ All theorems below are unconditionally verified in Lean 4 (with zero custom axio
 | `hbicBoth_strong` | Double-bicontraction Pfaffian lifting step (Cases A, 5, 6, 7). |
 | `strongPfaffianRetractLiftingStep` | Full lifting across all 3 McCuaig retraction branches (`hdel_strong`, `hbicW_strong`, `hbicBoth_strong`). |
 | `pfaffianBraceStructuralDichotomy` | Robertson–Seymour–Thomas (1999) / McCuaig (2004): every Heawood-minor-free Pfaffian brace (`|U| ≥ 4`) is either planar (with every non-facial `C_4` separating) or admits a `Trisector` into three matching-minor pieces. |
-| `mcCuaigGeneralPfaffianDecomposition` | Every Pfaffian brace (`|U| ≥ 8`) admits a `FourSumDecomp` into planar leaves. |
+| `mcCuaigGeneralPfaffianDecomposition` | Every Pfaffian brace (`|U| ≥ 8`) admits a full vertex- and edge-covering `FourSumDecomp` into planar min-degree-≥-3 leaves. |
 | `mcCuaigPfaffianFourSumDecomposition` | Cubic specialization of the 4-sum decomposition (`|U| ≥ 8`). |
 | `rstCubicPfaffianBraceDichotomy` | Every Pfaffian cubic brace (`|U| ≥ 8`) is planar or has two edge-disjoint 4-cycles. |
 | `triangleTwoColorableLe3` | Every finite graph with `≤ 3` triangles per edge admits a red–blue edge-2-coloring with no monochromatic triangle. |
@@ -39,7 +39,7 @@ All theorems below are unconditionally verified in Lean 4 (with zero custom axio
 
 ## Public Repository
 
-The source is publicly available at <https://github.com/josgonhe/pfaffian-brace-lean4> (Apache-2.0 license). The verified Lean 4 artifact is commit `19cf7768c742` on that repository.
+The source is publicly available at <https://github.com/josgonhe/pfaffian-brace-lean4> (Apache-2.0 license).
 
 ## Reproducing the Verification Gate Locally
 

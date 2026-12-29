@@ -53,7 +53,7 @@ def compute_counts():
             counts[rel] = sum(1 for _ in fh)
     assert len(counts) == 32, f"Expected 32 modules, got {len(counts)}"
     total = sum(counts.values())
-    assert total == 128489, f"Expected 128489 lines, got {total}"
+    assert total == 128823, f"Expected 128823 lines, got {total}"
     return counts, total
 
 

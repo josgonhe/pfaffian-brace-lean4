@@ -1,11 +1,11 @@
 # Formalizing the Pfaffian Brace Structure Theorem in Lean 4
 
 **Josué González**  
-*December 27, 2026*
+*December 29, 2026*
 
 ## Abstract
 
-We present a complete, machine-checked formalization in **Lean 4** and **Mathlib** of the **Robertson–Seymour–Thomas (1999)** and **McCuaig (2004)** structural characterization of Pfaffian bipartite braces. Every finite Pfaffian bipartite brace with no Heawood matching minor either admits a combinatorial genus-0 sphere embedding in which every non-facial 4-cycle is separating, or decomposes along a 4-vertex trisector into three matching-minor pieces; consequently, every Pfaffian brace of order `|U| ≥ 8` admits a 4-sum decomposition into planar leaves. The formalization spans `32` Lean 4 modules totaling `128,489` lines of code (`92,965` lines in the final lifting phase alone), compiles cleanly under Lean `4.37.1` with zero `sorry` or forbidden escape hatches, and depends strictly on the three standard axioms `[propext, Classical.choice, Quot.sound]`.
+We present a complete, machine-checked formalization in **Lean 4** and **Mathlib** of the **Robertson–Seymour–Thomas (1999)** and **McCuaig (2004)** structural characterization of Pfaffian bipartite braces. Every finite Pfaffian bipartite brace with no Heawood matching minor either admits a combinatorial genus-0 sphere embedding in which every non-facial 4-cycle is separating, or decomposes along a 4-vertex trisector into three matching-minor pieces; consequently, every Pfaffian brace of order `|U| ≥ 8` admits a 4-sum decomposition into planar leaves. The formalization spans `32` Lean 4 modules totaling `128,823` lines of code (`93,220` lines in the final lifting phase alone), compiles cleanly under Lean `4.37.1` with zero `sorry` or forbidden escape hatches, and depends strictly on the three standard axioms `[propext, Classical.choice, Quot.sound]`.
 
 As headline combinatorial corollaries, we formally close the triangle-2-colorability conjecture for graphs with at most 3 triangles per edge (`triangleTwoColorableLe3`) and obtain the corresponding **Erdős Problem #151** consequences: unconditional verification for all `n ≤ 22`, linear maximal-clique graphs, and graphs with at most 3 triangles per edge, together with the frontier dichotomy `erdos_151_n40_or_n41_of_ramsey` establishing Erdős #151 for `n = 40` or `n = 41` conditional solely on explicit Ramsey-number hypotheses `KnownRamsey3BoundsUpTo39` and `H 41 ≤ 10`. The general Erdős Problem #151 conjecture remains open.
 
@@ -33,7 +33,7 @@ Formalizing the Robertson–Seymour–Thomas / McCuaig theorem in an interactive
 
 - **Complete Pfaffian Brace Structure Theorem:** Unconditional machine-checked proofs of `strongPfaffianRetractLiftingStep`, `pfaffianBraceStructuralDichotomy`, `mcCuaigGeneralPfaffianDecomposition`, `mcCuaigPfaffianFourSumDecomposition`, and `rstCubicPfaffianBraceDichotomy`.
 - **Reusable Combinatorial Infrastructure:** Self-contained Lean 4 libraries for bipartite braces (`D1`), planar 4-sums (`D2`), McCuaig brace generation (`D3`), the Heawood splitter theorem (`D4`), and genus-0 combinatorial rotation systems with discrete Jordan separation (`D5/Base`).
-- **Exact Artifact Metrics:** `32` Lean 4 modules comprising `128,489` total lines (`92,965` lines across the `14` Phase D5 files), verified by `lake build MathLean.Erdos151.D5_PfaffianStructure` (exit code `0`, `4,000` build jobs), `0` forbidden tokens (`sorry`, `admit`, `axiom`, `unsafe`, `implemented_by`, `extern`, `native_decide`, `bv_decide`, `decide +native`, `debug.skipKernelTC`), and `#print axioms` strictly `[propext, Classical.choice, Quot.sound]` on all 8 headline theorems.
+- **Exact Artifact Metrics:** `32` Lean 4 modules comprising `128,823` total lines (`93,220` lines across the `14` Phase D5 files), verified by `lake build MathLean.Erdos151.D5_PfaffianStructure` (exit code `0`, `4,000` build jobs), `0` forbidden tokens (`sorry`, `admit`, `axiom`, `unsafe`, `implemented_by`, `extern`, `native_decide`, `bv_decide`, `decide +native`, `debug.skipKernelTC`), and `#print axioms` strictly `[propext, Classical.choice, Quot.sound]` on all 8 headline theorems.
 - **Applications to Erdős Problem #151:** Unconditional formal proof of `triangleTwoColorableLe3`, unconditional Erdős #151 for `n ≤ 22`, linear maximal-clique graphs, and `≤ 3` triangles per edge, plus the exact conditional frontier theorem `erdos_151_n40_or_n41_of_ramsey`.
 
 ---
@@ -54,7 +54,7 @@ All definitions live under `MathLean.Erdos151` on Lean `4.37.1` and Mathlib `v4.
 
 ![Figure 1: End-to-end proof architecture and dependency DAG of MathLean](figures/fig1_architecture.pdf)
 
-*Figure 1.* End-to-end proof architecture and dependency DAG of `MathLean` (`32` modules, `128,489` lines). The core Pfaffian structure track (Phases D1–D5, left) establishes the unconditional Robertson–Seymour–Thomas / McCuaig structural dichotomy, which combines with the Erdős #151 reduction chain (Phases C1–C4e4, right) to close `triangleTwoColorableLe3` unconditionally and `erdos_151_n40_or_n41_of_ramsey` conditionally on explicit Ramsey bounds.
+*Figure 1.* End-to-end proof architecture and dependency DAG of `MathLean` (`32` modules, `128,823` lines). The core Pfaffian structure track (Phases D1–D5, left) establishes the unconditional Robertson–Seymour–Thomas / McCuaig structural dichotomy, which combines with the Erdős #151 reduction chain (Phases C1–C4e4, right) to close `triangleTwoColorableLe3` unconditionally and `erdos_151_n40_or_n41_of_ramsey` conditionally on explicit Ramsey bounds.
 
 | Phase / Group | Module(s) | Lines |
 | :--- | :--- | ---: |
@@ -66,17 +66,17 @@ All definitions live under `MathLean.Erdos151` on Lean `4.37.1` and Mathlib `v4.
 | C4a–C4d: Cubic Cuts & Heawood | `C4a_LeafContradiction.lean`–`C4d_HeawoodBrace.lean` | 2,651 |
 | C4e1–C4e4: RST Reduction | `C4e1_PfaffianMinor.lean`–`C4e4_RSTReduction.lean` | 1,349 |
 | D1: General Braces & Minors | `D1_GeneralBraces.lean` | 1,589 |
-| D2: Planar Maps & 4-Sums | `D2_FourSums.lean` | 686 |
+| D2: Planar Maps & 4-Sums | `D2_FourSums.lean` | 765 |
 | D3: McCuaig Brace Generation | `D3_BraceGeneration.lean` | 10,438 |
 | D4: Heawood Splitter Theorem | `D4_HeawoodSplitter.lean` | 11,450 |
-| D5 Base & `hdel_strong` | `D5/Base.lean` | 21,173 |
+| D5 Base & `hdel_strong` | `D5/Base.lean` | 21,428 |
 | D5 Single Bicontraction (`hbicW`) | `D5/BicWCaseB_{Part1,Case3,H32,Close}.lean` | 26,049 |
 | D5 Double Bicontraction: Case A | `D5/BicBoth_CaseA.lean` | 8,007 |
 | D5 Double Bicontraction: Case 5 | `D5/BicBoth_Case5_Part{1,2,3}.lean` | 17,912 |
 | D5 Double Bicontraction: Case 6 | `D5/BicBoth_Case6_Part{1,2}.lean` | 10,562 |
 | D5 Double Bicontraction: Case 7 | `D5/BicBoth_Case7_Part{1,2}.lean` | 9,072 |
 | D5 Top-Level Assembly | `D5_PfaffianStructure.lean` | 190 |
-| **Total** | **32 modules** | **128,489** |
+| **Total** | **32 modules** | **128,823** |
 
 ---
 
@@ -119,7 +119,7 @@ Combining all three branches in `D5_PfaffianStructure.lean` proves `strongPfaffi
 
 ![Figure 3: Verified Lean 4 codebase breakdown across all 32 modules](figures/fig3_codebase_breakdown.pdf)
 
-*Figure 3.* Verified Lean 4 codebase breakdown across all `32` modules (`128,489` total lines, zero `sorry`, standard axioms only). Phase D5 accounts for `92,965` lines (`72.4%`), led by the double-bicontraction submodules and top-level assembly (`45,743` lines, `35.6%`), single bicontraction (`26,049` lines, `20.3%`), and the sphere-map homology foundation `D5/Base.lean` (`21,173` lines, `16.5%`).
+*Figure 3.* Verified Lean 4 codebase breakdown across all `32` modules (`128,823` total lines, zero `sorry`, standard axioms only). Phase D5 accounts for `93,220` lines (`72.4%`), led by the double-bicontraction submodules and top-level assembly (`45,743` lines, `35.5%`), single bicontraction (`26,049` lines, `20.2%`), and the sphere-map homology foundation `D5/Base.lean` (`21,428` lines, `16.6%`).
 
 ---
 
@@ -147,15 +147,16 @@ Kernel verification guarantees logical validity relative to our formal definitio
 - **Matching Minors with Explicit Bicontractions:** `HasMatchingMinor` includes six constructors—including explicit `bicontractW` and `bicontractU` steps alongside `iso`, `conformal`, `bisubdivide`, and `trans`—matching the standard matching-minor literature where bicontraction can increase maximum degree (witnessed by `heawood_retract_biwheel_four` and `heawood_retract_hasMatchingMinor`).
 - **Combinatorial Planarity vs. Point-Set Topology:** `SphereBipMap` encodes genus-0 rotation systems with Euler's formula `|U| + |W| + |F| = |E| + 2`. For connected finite graphs, this is combinatorially equivalent to a 2-cell embedding in `S²`, though it is not linked to a point-set topological model of `ℝ²` or `S²` in Mathlib.
 - **Explicit Ramsey Hypotheses & Open Scope of Erdős #151:** `erdos_151_n40_or_n41_of_ramsey` introduces zero axioms; all external Ramsey facts are explicit `Prop` fields in `KnownRamsey3BoundsUpTo39` (18 inequalities for `R(3, k)`, `k ≤ 9`, and `R(3, 10) ≥ 40`) plus `H 41 ≤ 10`. Within this artifact, the verified frontier for `n ≥ 40` remains partial; recent external partial results up to `n ≤ 46` and `n ≤ 52` have been reported on `erdosproblems.com/151` (Bloom, *Erdős Problems*, Problem #151; not independently verified here), while the general Erdős Problem #151 conjecture remains open.
+- **4-Sum Definitions and Literature Comparison:** `IsTwoFourSum` matches the 2-part 4-sum of Robertson, Seymour, and Thomas (1999, §1, Theorem 1.3), and `IsThreeFourSum` matches the `n = 3` 4-cycle sum (trisum) of McCuaig (2004, §1, Main Theorem). Every internal node of `FourSumBranch` retains all child branches (`step2` / `step3`), and a regression proof verifies that `K_{n,n}` (`n ≥ 3`) admits no `FourSumDecomp`. Root decompositions use `planar` or `sum3`; inside `FourSumBranch G C`, a planar piece with non-facial separating `C` splits via `step2` (an RST 2-part 4-sum) to preserve the facial-leaf invariant, and nested `step3` nodes may glue along a 4-cycle distinct from `C` (permitted in both RST 1999 and McCuaig 2004). Three intentional scope notes: leaves store `PlanarBipMap` + `MinDegGeThree` rather than `IsBrace` (though the proof constructs every piece as a Pfaffian brace), centrality of `C` is not stored separately (automatic in braces with `|U| ≥ 4`), and only the forward ("only if") direction is formalized.
 - **Scope of `McCuaigGeneralPfaffianDecomposition`:** Stated for all Pfaffian braces with `8 ≤ |U|` (since the Heawood graph has `|U| = 7`, every Pfaffian brace of order `≥ 8` is automatically Heawood-minor-free by `heawoodSplitterTheorem`).
 
 ### 5.2 Methodology and AI-Assistance Disclosure
 
-The Lean 4 formalization in `MathLean` was developed using AI-assisted theorem proving under human mathematical direction, architecture design, and statement auditing. In accordance with formal-verification standards, **no** claim of mathematical correctness rests on AI-generated prose or informal reasoning: every theorem statement, definition, and proof term in the `128,489`-line codebase is independently machine-checked by the Lean 4 kernel (`v4.37.1`) with zero `sorry`, zero custom axioms, and strictly the three standard axioms `[propext, Classical.choice, Quot.sound]`. AI assistance was also used in drafting and editing the manuscript text and figures, with all mathematical claims, citations, and formal statements audited against the Lean 4 kernel and primary literature.
+The Lean 4 formalization in `MathLean` was developed using AI-assisted theorem proving under human mathematical direction, architecture design, and statement auditing. In accordance with formal-verification standards, **no** claim of mathematical correctness rests on AI-generated prose or informal reasoning: every theorem statement, definition, and proof term in the `128,823`-line codebase is independently machine-checked by the Lean 4 kernel (`v4.37.1`) with zero `sorry`, zero custom axioms, and strictly the three standard axioms `[propext, Classical.choice, Quot.sound]`. AI assistance was also used in drafting and editing the manuscript text and figures, with all mathematical claims, citations, and formal statements audited against the Lean 4 kernel and primary literature.
 
 ### 5.3 Verification Gate, Artifact Availability, and Reproducibility
 
-- **Artifact Availability:** The complete Lean 4 artifact (`32` modules, `128,489` lines, Apache-2.0 license, verified artifact commit `19cf7768c742`) is publicly available at <https://github.com/josgonhe/pfaffian-brace-lean4>; all `32` module SHA-256 digests are recorded in `STATUS.md`.
+- **Artifact Availability:** The complete Lean 4 artifact (`32` modules, `128,823` lines, Apache-2.0 license) is publicly available at <https://github.com/josgonhe/pfaffian-brace-lean4>; all `32` module SHA-256 digests are recorded in `STATUS.md`.
 - **Local Verification Gate:** Under `leanprover/lean4:v4.37.1` and Mathlib `v4.37.1` (`58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`):
   1. `lake build MathLean.Erdos151.D5_PfaffianStructure` exits `0` (`4,000` jobs).
   2. Token scan across all `32` `.lean` files finds `0` forbidden tokens (`sorry`, `admit`, `axiom`, `unsafe`, `implemented_by`, `extern`, `native_decide`, `bv_decide`, `decide +native`, `debug.skipKernelTC`).

@@ -1463,6 +1463,32 @@ def fourSumPiece1 (K : FourCut G) : FourSumPiece G K.piece1 where
       · exact Or.inr (Or.inl ⟨hu1, hw2⟩)
       · exact Or.inr (Or.inr (Or.inl ⟨hu2, hw1⟩))
       · exact Or.inr (Or.inr (Or.inr ⟨hu2, hw2⟩))
+  map_ext_adj_inv _ _ _ hG := Or.inl hG
+
+/-- Any edge of G with endpoints in piece 1 and not both in S belongs to fourSumPiece1.extEdges. -/
+lemma mem_extEdges_piece1_of_adj {K : FourCut G} {u : U} {w : W}
+    (hadj : G.adj u w) (hu : u ∈ K.U₁ ∪ K.S_U) (hw : w ∈ K.W₁ ∪ K.S_W)
+    (hnot : ¬ (u ∈ K.S_U ∧ w ∈ K.S_W)) :
+    (u, w) ∈ K.fourSumPiece1.extEdges := by
+  refine Finset.mem_image.mpr ⟨(⟨u, hu⟩, ⟨w, hw⟩), Finset.mem_sdiff.mpr ⟨?_, ?_⟩, rfl⟩
+  · exact mem_edgeFinset.mpr (Or.inl hadj)
+  · intro hmem
+    apply hnot
+    simp only [fourSumPiece1, piece1C4, BipC4.edges, Finset.mem_insert, Finset.mem_singleton,
+      Prod.mk.injEq, Subtype.ext_iff] at hmem
+    rcases hmem with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
+      exact ⟨by simp [S_U], by simp [S_W]⟩
+
+/-- Any pair (u, w) with u ∈ S_U and w ∈ S_W belongs to fourSumPiece1.gluingEdges. -/
+lemma mem_gluingEdges_piece1_of_mem_S {K : FourCut G} {u : U} {w : W}
+    (hu : u ∈ K.S_U) (hw : w ∈ K.S_W) :
+    (u, w) ∈ K.fourSumPiece1.gluingEdges := by
+  simp only [S_U, S_W, Finset.mem_insert, Finset.mem_singleton] at hu hw
+  rcases hu with rfl | rfl <;> rcases hw with rfl | rfl
+  · exact Finset.mem_image.mpr ⟨(K.piece1C4.u₁, K.piece1C4.w₁), by simp [fourSumPiece1, BipC4.edges], rfl⟩
+  · exact Finset.mem_image.mpr ⟨(K.piece1C4.u₁, K.piece1C4.w₂), by simp [fourSumPiece1, BipC4.edges], rfl⟩
+  · exact Finset.mem_image.mpr ⟨(K.piece1C4.u₂, K.piece1C4.w₁), by simp [fourSumPiece1, BipC4.edges], rfl⟩
+  · exact Finset.mem_image.mpr ⟨(K.piece1C4.u₂, K.piece1C4.w₂), by simp [fourSumPiece1, BipC4.edges], rfl⟩
 
 /-- Every edge in fourSumPiece1.extEdges has either u ∈ U₁ or w ∈ W₁. -/
 lemma mem_extEdges_piece1 {K : FourCut G} {e : U × W} (he : e ∈ K.fourSumPiece1.extEdges) :
@@ -1508,6 +1534,82 @@ def isTwoFourSum (K : FourCut G) : IsTwoFourSum G K.piece1 K.piece2 where
   align_u₂ := rfl
   align_w₁ := rfl
   align_w₂ := rfl
+  coverU := fun u ↦ by
+    by_cases h : u ∈ K.U₁ ∪ K.S_U
+    · exact Or.inl ⟨⟨u, h⟩, rfl⟩
+    · refine Or.inr ⟨⟨u, Finset.mem_union_left _ ?_⟩, rfl⟩
+      exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, h⟩
+  coverW := fun w ↦ by
+    by_cases h : w ∈ K.W₁ ∪ K.S_W
+    · exact Or.inl ⟨⟨w, h⟩, rfl⟩
+    · refine Or.inr ⟨⟨w, Finset.mem_union_left _ ?_⟩, rfl⟩
+      exact Finset.mem_sdiff.mpr ⟨Finset.mem_univ w, h⟩
+  interU := fun u₁ u₂ heq ↦ by
+    have hval : u₁.val = u₂.val := heq
+    have hS : u₁.val ∈ K.S_U := by
+      rcases Finset.mem_union.mp u₁.prop with h1 | hS
+      · rcases Finset.mem_union.mp u₂.prop with h2 | hS2
+        · exfalso
+          exact (Finset.mem_sdiff.mp h2).2 (Finset.mem_union_left _ (hval ▸ h1))
+        · exact hval.symm ▸ hS2
+      · exact hS
+    simp only [S_U, Finset.mem_insert, Finset.mem_singleton] at hS
+    rcases hS with h | h
+    · exact Or.inl (Subtype.ext h)
+    · exact Or.inr (Subtype.ext h)
+  interW := fun w₁ w₂ heq ↦ by
+    have hval : w₁.val = w₂.val := heq
+    have hS : w₁.val ∈ K.S_W := by
+      rcases Finset.mem_union.mp w₁.prop with h1 | hS
+      · rcases Finset.mem_union.mp w₂.prop with h2 | hS2
+        · exfalso
+          exact (Finset.mem_sdiff.mp h2).2 (Finset.mem_union_left _ (hval ▸ h1))
+        · exact hval.symm ▸ hS2
+      · exact hS
+    simp only [S_W, Finset.mem_insert, Finset.mem_singleton] at hS
+    rcases hS with h | h
+    · exact Or.inl (Subtype.ext h)
+    · exact Or.inr (Subtype.ext h)
+  cover_edges := fun u w hadj ↦ by
+    by_cases hS : u ∈ K.S_U ∧ w ∈ K.S_W
+    · exact Finset.mem_union_right _ (K.mem_gluingEdges_piece1_of_mem_S hS.1 hS.2)
+    · by_cases hu1 : u ∈ K.U₁ ∪ K.S_U
+      · by_cases hw1 : w ∈ K.W₁ ∪ K.S_W
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _
+            (K.mem_extEdges_piece1_of_adj hadj hu1 hw1 hS))
+        · have hw2 : w ∈ K.W₂ := Finset.mem_sdiff.mpr ⟨Finset.mem_univ w, hw1⟩
+          rcases Finset.mem_union.mp hu1 with h1 | huS
+          · exact absurd hadj (K.hno_12 u h1 w hw2)
+          · exact Finset.mem_union_left _ (Finset.mem_union_right _
+              (K.swap.mem_extEdges_piece1_of_adj hadj
+                (Finset.mem_union_right _ huS) (Finset.mem_union_left _ hw2) hS))
+      · have hu2 : u ∈ K.U₂ := Finset.mem_sdiff.mpr ⟨Finset.mem_univ u, hu1⟩
+        by_cases hw1 : w ∈ K.W₁
+        · exact absurd hadj (K.hno_21 u hu2 w hw1)
+        · have hw2 : w ∈ K.swap.W₁ ∪ K.swap.S_W := by
+            by_cases hwS : w ∈ K.S_W
+            · exact Finset.mem_union_right _ hwS
+            · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨Finset.mem_univ w,
+                fun h ↦ (Finset.mem_union.mp h).elim hw1 hwS⟩)
+          exact Finset.mem_union_left _ (Finset.mem_union_right _
+            (K.swap.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_left _ hu2) hw2 hS))
+  nontriv₁ := by
+    rcases K.hside1_ne with ⟨u, hu⟩ | ⟨w, hw⟩
+    · exact Or.inl ⟨⟨u, Finset.mem_union_left _ hu⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact K.hU₁_disj.1 (hv ▸ hu),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact K.hU₁_disj.2 (hv ▸ hu)⟩
+    · exact Or.inr ⟨⟨w, Finset.mem_union_left _ hw⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact K.hW₁_disj.1 (hv ▸ hw),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact K.hW₁_disj.2 (hv ▸ hw)⟩
+  nontriv₂ := by
+    rcases K.swap.hside1_ne with ⟨u, hu⟩ | ⟨w, hw⟩
+    · exact Or.inl ⟨⟨u, Finset.mem_union_left _ hu⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact K.swap.hU₁_disj.1 (hv ▸ hu),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact K.swap.hU₁_disj.2 (hv ▸ hu)⟩
+    · exact Or.inr ⟨⟨w, Finset.mem_union_left _ hw⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact K.swap.hW₁_disj.1 (hv ▸ hw),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact K.swap.hW₁_disj.2 (hv ▸ hw)⟩
   disj_ext := by
     rw [Finset.disjoint_left]
     intro e he1 he2
@@ -1723,6 +1825,151 @@ def isThreeFourSum (T : Trisector G) : IsThreeFourSum G T.piece1 T.piece2 T.piec
   align13_u₂ := rfl
   align13_w₁ := rfl
   align13_w₂ := rfl
+  coverU := fun u ↦ by
+    have hu : u ∈ T.U₁ ∪ T.U₂ ∪ T.U₃ ∪ {T.u₁, T.u₂} := T.hU_cover ▸ Finset.mem_univ u
+    simp only [Finset.mem_union] at hu
+    rcases hu with ((h1 | h2) | h3) | hS
+    · exact Or.inl ⟨⟨u, Finset.mem_union_left _ h1⟩, rfl⟩
+    · exact Or.inr (Or.inl ⟨⟨u, Finset.mem_union_left _ h2⟩, rfl⟩)
+    · exact Or.inr (Or.inr ⟨⟨u, Finset.mem_union_left _ h3⟩, rfl⟩)
+    · exact Or.inl ⟨⟨u, Finset.mem_union_right _ hS⟩, rfl⟩
+  coverW := fun w ↦ by
+    have hw : w ∈ T.W₁ ∪ T.W₂ ∪ T.W₃ ∪ {T.w₁, T.w₂} := T.hW_cover ▸ Finset.mem_univ w
+    simp only [Finset.mem_union] at hw
+    rcases hw with ((h1 | h2) | h3) | hS
+    · exact Or.inl ⟨⟨w, Finset.mem_union_left _ h1⟩, rfl⟩
+    · exact Or.inr (Or.inl ⟨⟨w, Finset.mem_union_left _ h2⟩, rfl⟩)
+    · exact Or.inr (Or.inr ⟨⟨w, Finset.mem_union_left _ h3⟩, rfl⟩)
+    · exact Or.inl ⟨⟨w, Finset.mem_union_right _ hS⟩, rfl⟩
+  interU12 := fun u₁ u₂ heq ↦ by
+    have hval : u₁.val = u₂.val := heq
+    have hS : u₁.val ∈ T.cut1.S_U := by
+      rcases Finset.mem_union.mp u₁.prop with h1 | hS
+      · rcases Finset.mem_union.mp u₂.prop with h2 | hS2
+        · exact absurd (hval ▸ h1) (Finset.disjoint_right.mp T.hU_disj12 h2)
+        · exact hval.symm ▸ hS2
+      · exact hS
+    simp only [FourCut.S_U, Finset.mem_insert, Finset.mem_singleton] at hS
+    rcases hS with h | h <;> [exact Or.inl (Subtype.ext h); exact Or.inr (Subtype.ext h)]
+  interW12 := fun w₁ w₂ heq ↦ by
+    have hval : w₁.val = w₂.val := heq
+    have hS : w₁.val ∈ T.cut1.S_W := by
+      rcases Finset.mem_union.mp w₁.prop with h1 | hS
+      · rcases Finset.mem_union.mp w₂.prop with h2 | hS2
+        · exact absurd (hval ▸ h1) (Finset.disjoint_right.mp T.hW_disj12 h2)
+        · exact hval.symm ▸ hS2
+      · exact hS
+    simp only [FourCut.S_W, Finset.mem_insert, Finset.mem_singleton] at hS
+    rcases hS with h | h <;> [exact Or.inl (Subtype.ext h); exact Or.inr (Subtype.ext h)]
+  interU13 := fun u₁ u₃ heq ↦ by
+    have hval : u₁.val = u₃.val := heq
+    have hS : u₁.val ∈ T.cut1.S_U := by
+      rcases Finset.mem_union.mp u₁.prop with h1 | hS
+      · rcases Finset.mem_union.mp u₃.prop with h3 | hS3
+        · exact absurd (hval ▸ h1) (Finset.disjoint_right.mp T.hU_disj13 h3)
+        · exact hval.symm ▸ hS3
+      · exact hS
+    simp only [FourCut.S_U, Finset.mem_insert, Finset.mem_singleton] at hS
+    rcases hS with h | h <;> [exact Or.inl (Subtype.ext h); exact Or.inr (Subtype.ext h)]
+  interW13 := fun w₁ w₃ heq ↦ by
+    have hval : w₁.val = w₃.val := heq
+    have hS : w₁.val ∈ T.cut1.S_W := by
+      rcases Finset.mem_union.mp w₁.prop with h1 | hS
+      · rcases Finset.mem_union.mp w₃.prop with h3 | hS3
+        · exact absurd (hval ▸ h1) (Finset.disjoint_right.mp T.hW_disj13 h3)
+        · exact hval.symm ▸ hS3
+      · exact hS
+    simp only [FourCut.S_W, Finset.mem_insert, Finset.mem_singleton] at hS
+    rcases hS with h | h <;> [exact Or.inl (Subtype.ext h); exact Or.inr (Subtype.ext h)]
+  interU23 := fun u₂ u₃ heq ↦ by
+    have hval : u₂.val = u₃.val := heq
+    have hS : u₂.val ∈ T.cut2.S_U := by
+      rcases Finset.mem_union.mp u₂.prop with h2 | hS
+      · rcases Finset.mem_union.mp u₃.prop with h3 | hS3
+        · exact absurd (hval ▸ h2) (Finset.disjoint_right.mp T.hU_disj23 h3)
+        · exact hval.symm ▸ hS3
+      · exact hS
+    simp only [FourCut.S_U, Finset.mem_insert, Finset.mem_singleton] at hS
+    rcases hS with h | h <;> [exact Or.inl (Subtype.ext h); exact Or.inr (Subtype.ext h)]
+  interW23 := fun w₂ w₃ heq ↦ by
+    have hval : w₂.val = w₃.val := heq
+    have hS : w₂.val ∈ T.cut2.S_W := by
+      rcases Finset.mem_union.mp w₂.prop with h2 | hS
+      · rcases Finset.mem_union.mp w₃.prop with h3 | hS3
+        · exact absurd (hval ▸ h2) (Finset.disjoint_right.mp T.hW_disj23 h3)
+        · exact hval.symm ▸ hS3
+      · exact hS
+    simp only [FourCut.S_W, Finset.mem_insert, Finset.mem_singleton] at hS
+    rcases hS with h | h <;> [exact Or.inl (Subtype.ext h); exact Or.inr (Subtype.ext h)]
+  cover_edges := fun u w hadj ↦ by
+    by_cases hS : u ∈ T.cut1.S_U ∧ w ∈ T.cut1.S_W
+    · exact Finset.mem_union_right _ (T.cut1.mem_gluingEdges_piece1_of_mem_S hS.1 hS.2)
+    · have hu : u ∈ T.U₁ ∪ T.U₂ ∪ T.U₃ ∪ {T.u₁, T.u₂} := T.hU_cover ▸ Finset.mem_univ u
+      have hw : w ∈ T.W₁ ∪ T.W₂ ∪ T.W₃ ∪ {T.w₁, T.w₂} := T.hW_cover ▸ Finset.mem_univ w
+      simp only [Finset.mem_union] at hu hw
+      rcases hu with ((hu1 | hu2) | hu3) | huS
+      · rcases hw with ((hw1 | hw2) | hw3) | hwS
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
+            (T.cut1.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_left _ hu1) (Finset.mem_union_left _ hw1) hS)))
+        · exact absurd hadj (T.hno12 u hu1 w hw2)
+        · exact absurd hadj (T.hno13 u hu1 w hw3)
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
+            (T.cut1.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_left _ hu1) (Finset.mem_union_right _ hwS) hS)))
+      · rcases hw with ((hw1 | hw2) | hw3) | hwS
+        · exact absurd hadj (T.hno21 u hu2 w hw1)
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
+            (T.cut2.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_left _ hu2) (Finset.mem_union_left _ hw2) hS)))
+        · exact absurd hadj (T.hno23 u hu2 w hw3)
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
+            (T.cut2.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_left _ hu2) (Finset.mem_union_right _ hwS) hS)))
+      · rcases hw with ((hw1 | hw2) | hw3) | hwS
+        · exact absurd hadj (T.hno31 u hu3 w hw1)
+        · exact absurd hadj (T.hno32 u hu3 w hw2)
+        · exact Finset.mem_union_left _ (Finset.mem_union_right _
+            (T.cut3.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_left _ hu3) (Finset.mem_union_left _ hw3) hS))
+        · exact Finset.mem_union_left _ (Finset.mem_union_right _
+            (T.cut3.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_left _ hu3) (Finset.mem_union_right _ hwS) hS))
+      · rcases hw with ((hw1 | hw2) | hw3) | hwS
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
+            (T.cut1.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_right _ huS) (Finset.mem_union_left _ hw1) hS)))
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
+            (T.cut2.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_right _ huS) (Finset.mem_union_left _ hw2) hS)))
+        · exact Finset.mem_union_left _ (Finset.mem_union_right _
+            (T.cut3.mem_extEdges_piece1_of_adj hadj
+              (Finset.mem_union_right _ huS) (Finset.mem_union_left _ hw3) hS))
+        · exact absurd ⟨huS, hwS⟩ hS
+  nontriv₁ := by
+    rcases T.cut1.hside1_ne with ⟨u, hu⟩ | ⟨w, hw⟩
+    · exact Or.inl ⟨⟨u, Finset.mem_union_left _ hu⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut1.hU₁_disj.1 (hv ▸ hu),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut1.hU₁_disj.2 (hv ▸ hu)⟩
+    · exact Or.inr ⟨⟨w, Finset.mem_union_left _ hw⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut1.hW₁_disj.1 (hv ▸ hw),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut1.hW₁_disj.2 (hv ▸ hw)⟩
+  nontriv₂ := by
+    rcases T.cut2.hside1_ne with ⟨u, hu⟩ | ⟨w, hw⟩
+    · exact Or.inl ⟨⟨u, Finset.mem_union_left _ hu⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut2.hU₁_disj.1 (hv ▸ hu),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut2.hU₁_disj.2 (hv ▸ hu)⟩
+    · exact Or.inr ⟨⟨w, Finset.mem_union_left _ hw⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut2.hW₁_disj.1 (hv ▸ hw),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut2.hW₁_disj.2 (hv ▸ hw)⟩
+  nontriv₃ := by
+    rcases T.cut3.hside1_ne with ⟨u, hu⟩ | ⟨w, hw⟩
+    · exact Or.inl ⟨⟨u, Finset.mem_union_left _ hu⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut3.hU₁_disj.1 (hv ▸ hu),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut3.hU₁_disj.2 (hv ▸ hu)⟩
+    · exact Or.inr ⟨⟨w, Finset.mem_union_left _ hw⟩,
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut3.hW₁_disj.1 (hv ▸ hw),
+        fun h ↦ by have hv := congrArg Subtype.val h; dsimp [FourCut.fourSumPiece1, FourCut.piece1C4] at hv; exact T.cut3.hW₁_disj.2 (hv ▸ hw)⟩
   disj12 := by
     rw [Finset.disjoint_left]
     intro e he1 he2
@@ -1908,9 +2155,20 @@ theorem fourSumDecomp_and_branch_of_structuralDichotomy
           four_le_card_of_isBrace_of_pfaffian h3_1 hbr1 hpf1
         have ⟨_, hbr_1⟩ := ih (Fintype.card K.Piece1U) (by omega) K.piece1 rfl h4_1 hbr1 hpf1 hnoH1
         rcases hbr_1 K.fourSumPiece1.gluingC4 with ⟨b₁⟩
+        have hbr2 : K.piece2.IsBrace := K.swap.piece1_isBrace hbr h4
+        have hm2 : HasMatchingMinor K.piece2 G := K.swap.hasMatchingMinor_piece1_of_isSepC4 hbr h4 hsep
+        have hpf2 : HasBipartitePfaffianSigning K.piece2 :=
+          hasBipartitePfaffianSigning_of_matchingMinor hm2 hpf
+        have hnoH2 : ¬ HasMatchingMinor HeawoodGraph.toBipGraph K.piece2 :=
+          fun h ↦ hnoH (HasMatchingMinor.trans h hm2)
+        have ⟨h3_2, hlt2⟩ := K.swap.piece1_card hbr h4
+        have h4_2 : 4 ≤ Fintype.card K.swap.Piece1U :=
+          four_le_card_of_isBrace_of_pfaffian h3_2 hbr2 hpf2
+        have ⟨_, hbr_2⟩ := ih (Fintype.card K.swap.Piece1U) (by omega) K.piece2 rfl h4_2 hbr2 hpf2 hnoH2
+        rcases hbr_2 K.swap.fourSumPiece1.gluingC4 with ⟨b₂⟩
         have hdisj : Disjoint K.fourSumPiece1.extEdges C.edges := by
           rw [← hc4eq]; exact K.disjoint_extEdges_piece1_c4Edges
-        exact ⟨FourSumBranch.step K.fourSumPiece1 hdisj b₁⟩
+        exact ⟨FourSumBranch.step2 K.isTwoFourSum b₁ b₂ (Or.inl hdisj)⟩
     · have hbr1 := T.cut1.piece1_isBrace hbr h4
       have hbr2 := T.cut2.piece1_isBrace hbr h4
       have hbr3 := T.cut3.piece1_isBrace hbr h4
@@ -1936,10 +2194,7 @@ theorem fourSumDecomp_and_branch_of_structuralDichotomy
       rcases hb2_all T.cut2.fourSumPiece1.gluingC4 with ⟨b₂⟩
       rcases hb3_all T.cut3.fourSumPiece1.gluingC4 with ⟨b₃⟩
       refine ⟨⟨FourSumDecomp.sum3 T.isThreeFourSum b₁ b₂ b₃⟩, fun C ↦ ?_⟩
-      rcases T.exists_piece_disjoint_c4 C with hd1 | hd2 | hd3
-      · exact ⟨FourSumBranch.step T.cut1.fourSumPiece1 hd1 b₁⟩
-      · exact ⟨FourSumBranch.step T.cut2.fourSumPiece1 hd2 b₂⟩
-      · exact ⟨FourSumBranch.step T.cut3.fourSumPiece1 hd3 b₃⟩
+      exact ⟨FourSumBranch.step3 T.isThreeFourSum b₁ b₂ b₃ (T.exists_piece_disjoint_c4 C)⟩
 
 /-- **D5-2 → D2 bridge:** PfaffianBraceStructuralDichotomy immediately implies
 McCuaigGeneralPfaffianDecomposition (and hence RSTCubicPfaffianBraceDichotomy and

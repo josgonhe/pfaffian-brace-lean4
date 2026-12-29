@@ -412,8 +412,8 @@ theorem exists_two_edge_disjoint_c4_of_planar_general {U W : Type*} [Fintype U] 
 /-! ### 3. 4-sums (2-part and 3-part trisums along a C₄) and decomposition trees -/
 
 /-- A piece Gᵢ embedded into a 4-sum host graph G along a distinguished gluing 4-cycle gluingC4:
-every edge of Gᵢ outside gluingC4 is preserved in G (while any subset of gluingC4's edges may be
-deleted in the 4-sum). -/
+outside gluingC4, adjacency in Gᵢ matches adjacency in G bidirectionally (while any subset of
+gluingC4's edges may be deleted in the 4-sum). -/
 structure FourSumPiece {U W Uᵢ Wᵢ : Type*} [Fintype U] [Fintype W] [DecidableEq U] [DecidableEq W]
     [Fintype Uᵢ] [Fintype Wᵢ] [DecidableEq Uᵢ] [DecidableEq Wᵢ]
     (G : BipGraph U W) (Gᵢ : BipGraph Uᵢ Wᵢ) where
@@ -421,6 +421,20 @@ structure FourSumPiece {U W Uᵢ Wᵢ : Type*} [Fintype U] [Fintype W] [Decidabl
   ιW : Wᵢ ↪ W
   gluingC4 : BipC4 Gᵢ
   map_ext_adj : ∀ u w, Gᵢ.adj u w → (u, w) ∉ gluingC4.edges → G.adj (ιU u) (ιW w)
+  map_ext_adj_inv : ∀ u w, (u, w) ∉ gluingC4.edges → G.adj (ιU u) (ιW w) → Gᵢ.adj u w
+
+lemma FourSumPiece.map_ext_adj_iff {U W Uᵢ Wᵢ : Type*} [Fintype U] [Fintype W]
+    [DecidableEq U] [DecidableEq W] [Fintype Uᵢ] [Fintype Wᵢ] [DecidableEq Uᵢ] [DecidableEq Wᵢ]
+    {G : BipGraph U W} {Gᵢ : BipGraph Uᵢ Wᵢ} (P : FourSumPiece G Gᵢ)
+    (u : Uᵢ) (w : Wᵢ) (hnot : (u, w) ∉ P.gluingC4.edges) :
+    Gᵢ.adj u w ↔ G.adj (P.ιU u) (P.ιW w) :=
+  ⟨fun h ↦ P.map_ext_adj u w h hnot, P.map_ext_adj_inv u w hnot⟩
+
+/-- The image in G of the four potential edges of the gluing 4-cycle of a 4-sum piece Gᵢ. -/
+def FourSumPiece.gluingEdges {U W Uᵢ Wᵢ : Type*} [Fintype U] [Fintype W] [DecidableEq U] [DecidableEq W]
+    [Fintype Uᵢ] [Fintype Wᵢ] [DecidableEq Uᵢ] [DecidableEq Wᵢ]
+    {G : BipGraph U W} {Gᵢ : BipGraph Uᵢ Wᵢ} (P : FourSumPiece G Gᵢ) : Finset (U × W) :=
+  P.gluingC4.edges.image (fun e ↦ (P.ιU e.1, P.ιW e.2))
 
 /-- The image in G of all external (non-gluing) edges of a 4-sum piece Gᵢ. -/
 def FourSumPiece.extEdges {U W Uᵢ Wᵢ : Type*} [Fintype U] [Fintype W] [DecidableEq U] [DecidableEq W]
@@ -470,8 +484,10 @@ lemma FourSumPiece.liftC4_edges_subset {U W Uᵢ Wᵢ : Type*} [Fintype U] [Fint
       Finset.mem_sdiff.mpr ⟨mem_edgeFinset.mpr D.adj22,
         Finset.disjoint_left.mp hdisj (by simp [BipC4.edges])⟩, rfl⟩
 
-/-- A 2-part 4-sum of G₁ and G₂ along a common 4-cycle producing G:
-the two pieces share their gluing 4-cycle vertices and have disjoint external edge sets. -/
+/-- A genuine 2-part 4-sum of G₁ and G₂ along a common 4-cycle producing G (RST 1999 §1):
+the two pieces cover every vertex and every non-gluing edge of G, intersect solely in the four
+vertices of their aligned gluing 4-cycle, have disjoint external edge sets, and are each
+nontrivial (having at least one vertex outside the gluing 4-cycle). -/
 structure IsTwoFourSum {U W U₁ W₁ U₂ W₂ : Type*} [Fintype U] [Fintype W]
     [DecidableEq U] [DecidableEq W] [Fintype U₁] [Fintype W₁] [DecidableEq U₁] [DecidableEq W₁]
     [Fintype U₂] [Fintype W₂] [DecidableEq U₂] [DecidableEq W₂]
@@ -482,10 +498,21 @@ structure IsTwoFourSum {U W U₁ W₁ U₂ W₂ : Type*} [Fintype U] [Fintype W]
   align_u₂ : P₁.ιU P₁.gluingC4.u₂ = P₂.ιU P₂.gluingC4.u₂
   align_w₁ : P₁.ιW P₁.gluingC4.w₁ = P₂.ιW P₂.gluingC4.w₁
   align_w₂ : P₁.ιW P₁.gluingC4.w₂ = P₂.ιW P₂.gluingC4.w₂
+  coverU : ∀ u : U, (∃ u₁, P₁.ιU u₁ = u) ∨ (∃ u₂, P₂.ιU u₂ = u)
+  coverW : ∀ w : W, (∃ w₁, P₁.ιW w₁ = w) ∨ (∃ w₂, P₂.ιW w₂ = w)
+  interU : ∀ u₁ u₂, P₁.ιU u₁ = P₂.ιU u₂ → u₁ = P₁.gluingC4.u₁ ∨ u₁ = P₁.gluingC4.u₂
+  interW : ∀ w₁ w₂, P₁.ιW w₁ = P₂.ιW w₂ → w₁ = P₁.gluingC4.w₁ ∨ w₁ = P₁.gluingC4.w₂
+  cover_edges : ∀ u w, G.adj u w → (u, w) ∈ P₁.extEdges ∪ P₂.extEdges ∪ P₁.gluingEdges
   disj_ext : Disjoint P₁.extEdges P₂.extEdges
+  nontriv₁ : (∃ u, u ≠ P₁.gluingC4.u₁ ∧ u ≠ P₁.gluingC4.u₂) ∨
+             (∃ w, w ≠ P₁.gluingC4.w₁ ∧ w ≠ P₁.gluingC4.w₂)
+  nontriv₂ : (∃ u, u ≠ P₂.gluingC4.u₁ ∧ u ≠ P₂.gluingC4.u₂) ∨
+             (∃ w, w ≠ P₂.gluingC4.w₁ ∧ w ≠ P₂.gluingC4.w₂)
 
-/-- A 3-part 4-sum (trisum) of G₁, G₂, G₃ along a common 4-cycle producing G:
-the three pieces share their gluing 4-cycle vertices and have pairwise disjoint external edges. -/
+/-- A genuine 3-part 4-sum (trisum) of G₁, G₂, G₃ along a common 4-cycle producing G
+(McCuaig 2004 §1): the three pieces cover every vertex and every non-gluing edge of G, intersect
+pairwise solely in the four vertices of their aligned gluing 4-cycle, have pairwise disjoint
+external edge sets, and are each nontrivial. -/
 structure IsThreeFourSum {U W U₁ W₁ U₂ W₂ U₃ W₃ : Type*} [Fintype U] [Fintype W]
     [DecidableEq U] [DecidableEq W] [Fintype U₁] [Fintype W₁] [DecidableEq U₁] [DecidableEq W₁]
     [Fintype U₂] [Fintype W₂] [DecidableEq U₂] [DecidableEq W₂]
@@ -502,15 +529,35 @@ structure IsThreeFourSum {U W U₁ W₁ U₂ W₂ U₃ W₃ : Type*} [Fintype U]
   align13_u₂ : P₁.ιU P₁.gluingC4.u₂ = P₃.ιU P₃.gluingC4.u₂
   align13_w₁ : P₁.ιW P₁.gluingC4.w₁ = P₃.ιW P₃.gluingC4.w₁
   align13_w₂ : P₁.ιW P₁.gluingC4.w₂ = P₃.ιW P₃.gluingC4.w₂
+  coverU : ∀ u : U, (∃ u₁, P₁.ιU u₁ = u) ∨ (∃ u₂, P₂.ιU u₂ = u) ∨ (∃ u₃, P₃.ιU u₃ = u)
+  coverW : ∀ w : W, (∃ w₁, P₁.ιW w₁ = w) ∨ (∃ w₂, P₂.ιW w₂ = w) ∨ (∃ w₃, P₃.ιW w₃ = w)
+  interU12 : ∀ u₁ u₂, P₁.ιU u₁ = P₂.ιU u₂ → u₁ = P₁.gluingC4.u₁ ∨ u₁ = P₁.gluingC4.u₂
+  interW12 : ∀ w₁ w₂, P₁.ιW w₁ = P₂.ιW w₂ → w₁ = P₁.gluingC4.w₁ ∨ w₁ = P₁.gluingC4.w₂
+  interU13 : ∀ u₁ u₃, P₁.ιU u₁ = P₃.ιU u₃ → u₁ = P₁.gluingC4.u₁ ∨ u₁ = P₁.gluingC4.u₂
+  interW13 : ∀ w₁ w₃, P₁.ιW w₁ = P₃.ιW w₃ → w₁ = P₁.gluingC4.w₁ ∨ w₁ = P₁.gluingC4.w₂
+  interU23 : ∀ u₂ u₃, P₂.ιU u₂ = P₃.ιU u₃ → u₂ = P₂.gluingC4.u₁ ∨ u₂ = P₂.gluingC4.u₂
+  interW23 : ∀ w₂ w₃, P₂.ιW w₂ = P₃.ιW w₃ → w₂ = P₂.gluingC4.w₁ ∨ w₂ = P₂.gluingC4.w₂
+  cover_edges : ∀ u w, G.adj u w →
+    (u, w) ∈ P₁.extEdges ∪ P₂.extEdges ∪ P₃.extEdges ∪ P₁.gluingEdges
   disj12 : Disjoint P₁.extEdges P₂.extEdges
   disj13 : Disjoint P₁.extEdges P₃.extEdges
   disj23 : Disjoint P₂.extEdges P₃.extEdges
+  nontriv₁ : (∃ u, u ≠ P₁.gluingC4.u₁ ∧ u ≠ P₁.gluingC4.u₂) ∨
+             (∃ w, w ≠ P₁.gluingC4.w₁ ∧ w ≠ P₁.gluingC4.w₂)
+  nontriv₂ : (∃ u, u ≠ P₂.gluingC4.u₁ ∧ u ≠ P₂.gluingC4.u₂) ∨
+             (∃ w, w ≠ P₂.gluingC4.w₁ ∧ w ≠ P₂.gluingC4.w₂)
+  nontriv₃ : (∃ u, u ≠ P₃.gluingC4.u₁ ∧ u ≠ P₃.gluingC4.u₂) ∨
+             (∃ w, w ≠ P₃.gluingC4.w₁ ∧ w ≠ P₃.gluingC4.w₂)
 
-/-- A branch of a 4-sum decomposition tree rooted at (G, C), where C is the gluing 4-cycle
-connecting G to its parent in the tree:
+/-- A full recursive branch of a 4-sum decomposition tree rooted at (G, C), where C is the gluing
+4-cycle connecting G to its parent in the tree:
 - leaf: G has a planar map M with MinDegGeThree in which C is a 4-face.
-- step: G decomposes further via a 4-sum piece P whose external edges are disjoint from C,
-  and the child piece G' itself has a FourSumBranch along its gluing 4-cycle. -/
+- step2: G is a genuine 2-part 4-sum of G₁ and G₂, BOTH child pieces have full recursive
+  FourSumBranch decompositions along their gluing 4-cycles, and at least one piece's external
+  edges are disjoint from C.
+- step3: G is a genuine 3-part 4-sum (trisum) of G₁, G₂, G₃, ALL THREE child pieces have full
+  recursive FourSumBranch decompositions along their gluing 4-cycles, and at least one piece's
+  external edges are disjoint from C. -/
 inductive FourSumBranch : ∀ {U W : Type} [Fintype U] [Fintype W] [DecidableEq U] [DecidableEq W]
     (G : BipGraph U W), BipC4 G → Type 1 where
   | leaf {U W : Type} [Fintype U] [Fintype W] [DecidableEq U] [DecidableEq W]
@@ -518,11 +565,27 @@ inductive FourSumBranch : ∀ {U W : Type} [Fintype U] [Fintype W] [DecidableEq 
       (M : PlanarBipMap G) (hmin : MinDegGeThree G)
       (f₀ : M.F) (hf₀ : M.faceEdges f₀ = C.edges) :
       FourSumBranch G C
-  | step {U W U' W' : Type} [Fintype U] [Fintype W] [DecidableEq U] [DecidableEq W]
-      [Fintype U'] [Fintype W'] [DecidableEq U'] [DecidableEq W']
-      {G : BipGraph U W} {C : BipC4 G} {G' : BipGraph U' W'}
-      (P : FourSumPiece G G') (hdisj : Disjoint P.extEdges C.edges)
-      (child : FourSumBranch G' P.gluingC4) :
+  | step2 {U W U₁ W₁ U₂ W₂ : Type} [Fintype U] [Fintype W] [DecidableEq U] [DecidableEq W]
+      [Fintype U₁] [Fintype W₁] [DecidableEq U₁] [DecidableEq W₁]
+      [Fintype U₂] [Fintype W₂] [DecidableEq U₂] [DecidableEq W₂]
+      {G : BipGraph U W} {C : BipC4 G} {G₁ : BipGraph U₁ W₁} {G₂ : BipGraph U₂ W₂}
+      (S : IsTwoFourSum G G₁ G₂)
+      (b₁ : FourSumBranch G₁ S.P₁.gluingC4)
+      (b₂ : FourSumBranch G₂ S.P₂.gluingC4)
+      (hdisj : Disjoint S.P₁.extEdges C.edges ∨ Disjoint S.P₂.extEdges C.edges) :
+      FourSumBranch G C
+  | step3 {U W U₁ W₁ U₂ W₂ U₃ W₃ : Type} [Fintype U] [Fintype W] [DecidableEq U] [DecidableEq W]
+      [Fintype U₁] [Fintype W₁] [DecidableEq U₁] [DecidableEq W₁]
+      [Fintype U₂] [Fintype W₂] [DecidableEq U₂] [DecidableEq W₂]
+      [Fintype U₃] [Fintype W₃] [DecidableEq U₃] [DecidableEq W₃]
+      {G : BipGraph U W} {C : BipC4 G}
+      {G₁ : BipGraph U₁ W₁} {G₂ : BipGraph U₂ W₂} {G₃ : BipGraph U₃ W₃}
+      (S : IsThreeFourSum G G₁ G₂ G₃)
+      (b₁ : FourSumBranch G₁ S.P₁.gluingC4)
+      (b₂ : FourSumBranch G₂ S.P₂.gluingC4)
+      (b₃ : FourSumBranch G₃ S.P₃.gluingC4)
+      (hdisj : Disjoint S.P₁.extEdges C.edges ∨ Disjoint S.P₂.extEdges C.edges ∨
+               Disjoint S.P₃.extEdges C.edges) :
       FourSumBranch G C
 
 /-- **Branch survival theorem:**
@@ -536,10 +599,26 @@ theorem FourSumBranch.exists_c4_disjoint {U W : Type} [Fintype U] [Fintype W]
     have hf₀_len : (M.faceEdges f₀).card = 4 := by rw [hf₀]; exact C.card_edges
     rcases exists_c4_disjoint_from_face_general M hmin f₀ hf₀_len with ⟨D, hD⟩
     exact ⟨D, hf₀ ▸ hD⟩
-  | @step U W U' W' _ _ _ _ _ _ _ _ G C G' P hdisj child ih =>
-    rcases ih with ⟨D', hD'⟩
-    refine ⟨P.liftC4 D' hD', ?_⟩
-    exact Finset.disjoint_of_subset_left (P.liftC4_edges_subset D' hD') hdisj
+  | @step2 U W U₁ W₁ U₂ W₂ _ _ _ _ _ _ _ _ _ _ _ _ G C G₁ G₂ S b₁ b₂ hdisj ih₁ ih₂ =>
+    rcases hdisj with hd₁ | hd₂
+    · rcases ih₁ with ⟨D₁, hD₁⟩
+      exact ⟨S.P₁.liftC4 D₁ hD₁,
+        Finset.disjoint_of_subset_left (S.P₁.liftC4_edges_subset D₁ hD₁) hd₁⟩
+    · rcases ih₂ with ⟨D₂, hD₂⟩
+      exact ⟨S.P₂.liftC4 D₂ hD₂,
+        Finset.disjoint_of_subset_left (S.P₂.liftC4_edges_subset D₂ hD₂) hd₂⟩
+  | @step3 U W U₁ W₁ U₂ W₂ U₃ W₃ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ G C G₁ G₂ G₃ S b₁ b₂ b₃ hdisj
+      ih₁ ih₂ ih₃ =>
+    rcases hdisj with hd₁ | hd₂ | hd₃
+    · rcases ih₁ with ⟨D₁, hD₁⟩
+      exact ⟨S.P₁.liftC4 D₁ hD₁,
+        Finset.disjoint_of_subset_left (S.P₁.liftC4_edges_subset D₁ hD₁) hd₁⟩
+    · rcases ih₂ with ⟨D₂, hD₂⟩
+      exact ⟨S.P₂.liftC4 D₂ hD₂,
+        Finset.disjoint_of_subset_left (S.P₂.liftC4_edges_subset D₂ hD₂) hd₂⟩
+    · rcases ih₃ with ⟨D₃, hD₃⟩
+      exact ⟨S.P₃.liftC4 D₃ hD₃,
+        Finset.disjoint_of_subset_left (S.P₃.liftC4_edges_subset D₃ hD₃) hd₃⟩
 
 /-- A full 4-sum decomposition of a bipartite graph G into planar min-degree-≥-3 leaves:
 either G itself is planar with MinDegGeThree, or G is a 2-part or 3-part 4-sum of branches. -/
