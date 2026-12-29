@@ -34,6 +34,7 @@ All theorems below are unconditionally verified in Lean 4 (with zero custom axio
 - `MathLean/Erdos151/C1_Seymour.lean` – `C4e4_RSTReduction.lean` — Seymour (1974) reduction, Kruskal–Katona bounds, no-even-dicycle bridge, punctured-Fano leaf contradiction, cubic bipartite cuts, Heawood uniqueness at `|U| = 7`, and reduction to `RSTCubicPfaffianBraceDichotomy`.
 - `MathLean/Erdos151/D1_GeneralBraces.lean` – `D4_HeawoodSplitter.lean` — General bipartite braces, matching-independent Pfaffian signings, matching minors, Little's `K_{3,3}` obstruction, 4-sum decompositions, McCuaig (2001) brace generation, and the Heawood splitter theorem.
 - `MathLean/Erdos151/D5_PfaffianStructure.lean` + `MathLean/Erdos151/D5/` (13 submodules) — Combinatorial sphere maps (`SphereBipMap`), discrete Jordan curve theorem for 4-cycles, and the complete lifting proofs (`hdel_strong`, `hbicW_strong`, `hbicBoth_strong`).
+- `checks/FourSumRegression.lean` — Standalone regression check (not counted among the 32 modules) proving that no complete bipartite graph `K_{n,n}` with `n ≥ 3` admits a `FourSumDecomp`.
 - `STATUS.md` — Full phase-by-phase verification log and 32-file SHA-256 manifest.
 - `paper/` — Local paper drafts (`rst_mccuaig_pfaffian_lean4.tex` and `rst_mccuaig_pfaffian_lean4.md`).
 
@@ -62,4 +63,10 @@ import MathLean.Erdos151.D5_PfaffianStructure
 #print axioms MathLean.Erdos151.D5.triangleTwoColorableLe3
 #print axioms MathLean.Erdos151.D5.erdos_151_n40_or_n41_of_ramsey
 LEAN
+```
+
+After building, run the standalone 4-sum regression check from the repository root:
+
+```bash
+lake env lean checks/FourSumRegression.lean
 ```
